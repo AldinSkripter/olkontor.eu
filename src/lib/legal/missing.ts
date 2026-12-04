@@ -24,5 +24,8 @@ export async function getLegalMissing(): Promise<LegalMissing> {
   if (imp.vsbText.trim()) review.push('Impressum: Satz zur Verbraucherstreitbeilegung prüfen und bestätigen.');
   if (!ds.logRetention.trim()) review.push('Datenschutzerklärung: Speicherdauer der Server-Logfiles festlegen.');
   if (!company.hostingProvider) review.push('Datenschutzerklärung: Hosting-Anbieter eintragen (Einstellungen → Rechtliche Angaben).');
+  if (company.registerCourt && !company.registerNumber) review.push('Impressum: Registergericht ist eingetragen, aber die Registernummer (z. B. HRA/HRB) fehlt. Beides gehört zusammen – falls keine Registereintragung besteht, Registergericht entfernen.');
+  if (company.hostingProvider) review.push('Datenschutz: Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) mit dem Hosting-Anbieter abschließen bzw. bestätigen (bei IONOS im Kundencenter).');
+  if (!company.permits) review.push('Abfallrechtliche Erlaubnisse/Anzeigen für Sammlung und Beförderung von Altspeiseöl prüfen (zuständige Behörde/Anwalt) und ggf. unter „Erlaubnisse“ eintragen.');
   return { missing: requiredLegalFields(company), review };
 }

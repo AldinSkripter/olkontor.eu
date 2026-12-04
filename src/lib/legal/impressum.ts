@@ -24,7 +24,8 @@ export function buildImpressum(ctx: LegalContext): LegalDoc {
   h2('anbieter', 'Angaben gemäß § 5 DDG');
   const company = [c.name, c.legalForm ? `(${c.legalForm})` : ''].filter(Boolean).join(' ');
   b.push({ kind: 'p', text: [company, c.street, [c.postalCode, c.city].filter(Boolean).join(' '), c.country].filter(Boolean).join('\n') });
-  if (c.ownerName) b.push({ kind: 'p', text: `**Vertretungsberechtigt:** ${c.ownerName}` });
+  // Einzelunternehmen/Gewerbe: „Inhaber/in“; Gesellschaften: „Vertretungsberechtigt“
+  if (c.ownerName) b.push({ kind: 'p', text: `**${!c.legalForm || /einzel|e.s?k|gewerbe|freiberuf/i.test(c.legalForm) ? 'Inhaber/in' : 'Vertretungsberechtigt'}:** ${c.ownerName}` });
   if (!c.visitable) {
     b.push({
       kind: 'p',

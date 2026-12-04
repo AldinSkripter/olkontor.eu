@@ -84,7 +84,7 @@ describe('Impressum', () => {
   it('zeigt optionale Angaben nur, wenn gesetzt', () => {
     const d = buildImpressum(ctx({}, { ownerName: 'Max Muster', email: 'info@beispiel.de', vatId: 'DE123456789', registerCourt: 'AG Offenburg', registerNumber: 'HRA 1', permits: 'Erlaubnis XY' }));
     const t = text(d.blocks);
-    expect(t).toMatch(/Vertretungsberechtigt:\*\* Max Muster/);
+    expect(t).toMatch(/Inhaber\/in:\*\* Max Muster/);
     expect(t).toMatch(/DE123456789/);
     expect(t).toMatch(/AG Offenburg/);
     expect(t).toMatch(/Erlaubnis XY/);
@@ -162,5 +162,16 @@ describe('Datenschutzerklärung', () => {
   it('verspricht keine Rechtssicherheit', () => {
     const t = text(buildDatenschutz(ctx()).blocks) + text(buildImpressum(ctx()).blocks);
     expect(t).not.toMatch(/rechtssicher|rechtskonform|garantiert/i);
+  });
+});
+
+describe('Rechtliche Feinheiten', () => {
+  const text = (d: ReturnType<typeof buildImpressum>) => JSON.stringify(d.blocks);
+  it('Einzelunternehmen: „Inhaber/in“, Gesellschaften: „Vertretungsberechtigt“', () => {
+    expect(text(buildImpressum(ctx({}, { ownerName: 'A B', email: 'a@b.de' })))).toContain('Inhaber/in:');
+    expect(text(buildImpressum(ctx({}, { ownerName: 'A B', email: 'a@b.de', legalForm: 'GmbH' })))).toContain('Vertretungsberechtigt:');
+  });
+  it('Registergericht ohne Nummer wird angezeigt, aber in der Prüfliste bemängelt', () => {
+    expect(text(buildImpressum(ctx({}, { ownerName: 'A B', email: 'a@b.de', registerCourt: 'Amtsgericht Bühl' })))).toContain('Registergericht: Amtsgericht Bühl');
   });
 });

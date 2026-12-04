@@ -1,7 +1,10 @@
 import type { LegalBlock, LegalContext, LegalDoc } from './types';
 
-const months = (n: number) => `${n} ${n === 1 ? 'Monat' : 'Monate'}`;
-const days = (n: number) => `${n} ${n === 1 ? 'Tag' : 'Tage'}`;
+const months = (n: number) => `${n} ${n === 1 ? 'Monat' : 'Monaten'}`;
+const days = (n: number) => `${n} ${n === 1 ? 'Tag' : 'Tagen'}`;
+
+/** Betreibt das Unternehmen sein Postfach bei Microsoft (Hotmail/Outlook/Live)? Dann gehört das in die Datenschutzerklärung. */
+const usesMicrosoftMail = (email: string) => /@(hotmail|outlook|live|msn)./i.test(email);
 
 /**
  * Datenschutzerklärung als ENTWURF. Jeder Abschnitt erscheint nur, wenn die zugehörige Funktion tatsächlich aktiv ist.
@@ -48,6 +51,7 @@ export function buildDatenschutz(ctx: LegalContext): LegalDoc {
       ? `Diese Website wird auf einem Server betrieben, der bei folgendem Anbieter gehostet wird:\n${c.hostingProvider}`
       : 'Diese Website wird auf einem von uns betriebenen Server gehostet.',
   );
+  if (c.hostingProvider) p('Mit dem Hosting-Anbieter besteht ein Vertrag zur Auftragsverarbeitung gemäß Art. 28 DSGVO.');
   p('Beim Aufruf der Website werden vom Webserver automatisch Informationen in sogenannten Server-Logfiles verarbeitet. Das sind insbesondere:');
   ul(['IP-Adresse des anfragenden Geräts', 'Datum und Uhrzeit der Anfrage', 'aufgerufene Seite bzw. Datei und übertragene Datenmenge', 'Browsertyp und Betriebssystem (User-Agent)', 'zuvor besuchte Seite (Referrer), soweit vom Browser übermittelt']);
   p(
@@ -83,6 +87,9 @@ export function buildDatenschutz(ctx: LegalContext): LegalDoc {
   p(
     'Für Eingangsbestätigungen, Benachrichtigungen, Angebote und Terminabsprachen versenden wir E-Mails über einen SMTP-Server. Dabei werden Empfänger, Betreff, Inhalt, gegebenenfalls Anhänge (z. B. Angebot als PDF) sowie Sende- und Fehlerstatus verarbeitet. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO.',
   );
+  if (usesMicrosoftMail(c.email)) {
+    p('Unser E-Mail-Postfach wird bei Microsoft (Outlook.com/Hotmail) betrieben. Nachrichten, die Sie uns per E-Mail senden, sowie die interne Benachrichtigung über neue Anfragen und Nachrichten werden dort verarbeitet. Anbieter: Microsoft Ireland Operations Limited, One Microsoft Place, South County Business Park, Leopardstown, Dublin 18, Irland. Eine Übermittlung von Daten in die USA kann nicht ausgeschlossen werden; Microsoft ist unter dem EU-US Data Privacy Framework zertifiziert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.');
+  }
   p(`Zur Nachvollziehbarkeit und zur erneuten Zustellung bei Fehlern wird der E-Mail-Versand protokolliert. Dieses Protokoll löschen wir nach ${days(ctx.retention.emailLogDays)}.`);
   p('Wir versenden keine Werbe-Newsletter und keine Massen-E-Mails.');
 
@@ -147,6 +154,7 @@ export function buildDatenschutz(ctx: LegalContext): LegalDoc {
 
   h2('empfaenger', 'Empfänger und Speicherdauer');
   const recipients = ['Hosting- bzw. Serverbetreiber (technische Bereitstellung)', 'E-Mail-Dienstleister bzw. SMTP-Server (Versand von E-Mails)'];
+  if (usesMicrosoftMail(c.email)) recipients.push('Microsoft Ireland Operations Limited (E-Mail-Postfach, siehe Abschnitt E-Mail-Versand)');
   if (ctx.mapsEnabled || t.active) recipients.push('Google (nur nach Ihrer Einwilligung, siehe oben)');
   p('Wir geben Ihre Daten nur weiter, soweit dies für die genannten Zwecke erforderlich ist. Empfänger oder Auftragsverarbeiter können sein:');
   ul(recipients);
@@ -166,7 +174,7 @@ export function buildDatenschutz(ctx: LegalContext): LegalDoc {
     '**Widerspruchsrecht (Art. 21 DSGVO):** Soweit wir Daten auf Grundlage berechtigter Interessen (Art. 6 Abs. 1 lit. f DSGVO) verarbeiten, können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit Widerspruch gegen die Verarbeitung einlegen.',
   );
   p(`Zur Ausübung Ihrer Rechte genügt eine formlose Nachricht ${contactWay}.`);
-  p('Außerdem haben Sie das Recht, sich bei der zuständigen Datenschutzaufsichtsbehörde zu beschweren (Art. 77 DSGVO).');
+  p('Außerdem haben Sie das Recht, sich bei einer Datenschutzaufsichtsbehörde zu beschweren (Art. 77 DSGVO). Für uns zuständig ist der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg, Lautenschlagerstraße 20, 70173 Stuttgart (www.baden-wuerttemberg.datenschutz.de).');
 
   h2('sicherheit', 'Datensicherheit');
   p('Die Übertragung zwischen Ihrem Browser und dieser Website erfolgt verschlüsselt (HTTPS). Wir treffen angemessene technische und organisatorische Maßnahmen, um Ihre Daten vor Verlust und unberechtigtem Zugriff zu schützen.');
