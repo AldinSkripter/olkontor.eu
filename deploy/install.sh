@@ -1,0 +1,308 @@
+#!/usr/bin/env bash
+# ──────────────────────────────────────────────────────────────────────────────
+# Öl-Kontor – vollautomatische Installation auf Ubuntu-VPS (mit oder ohne Plesk)
+#
+# Aufruf (als root, im Projektordner, den das Plesk-Git-Add-on angelegt hat):
+#   bash deploy/install.sh
+# Optional:
+#   bash deploy/install.sh --domain=beispiel.de --port=3100 --admin-email=name@beispiel.de
+#
+# Das Skript ist wiederholbar (idempotent): Es kann erneut ausgeführt werden und überschreibt
+# weder .env noch Datenbank noch Medien.
+# ──────────────────────────────────────────────────────────────────────────────
+set -Eeuo pipefail
+
+# ───── Darstellung ─────
+if [ -t 1 ]; then B=$'\033[1m'; G=$'\033[38;5;178m'; R=$'\033[31m'; N=$'\033[0m'; else B=''; G=''; R=''; N=''; fi
+step() { echo; echo "${B}${G}▶ $*${N}"; }
+ok()   { echo "  ✔ $*"; }
+warn() { echo "  ${G}! $*${N}"; }
+die()  { echo; echo "${B}${R}✘ FEHLER: $*${N}" >&2; exit 1; }
+trap 'die "Abbruch in Zeile $LINENO (Befehl: $BASH_COMMAND). Ausgabe oben prüfen; das Skript kann nach der Korrektur erneut gestartet werden."' ERR
+
+# ───── Parameter ─────
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+DOMAIN=""; PORT="3100"; ADMIN_EMAIL="melisazukic_96@hotmail.com"; ADMIN_NAME="Melisa Zukic"; ADMIN_PASSWORD="${ADMIN_PASSWORD:-}"
+DB_NAME="oelkontor"; DB_USER="oelkontor"; NODE_MAJOR="22"
+for arg in "$@"; do
+  case "$arg" in
+    --domain=*) DOMAIN="${arg#*=}" ;;
+    --port=*) PORT="${arg#*=}" ;;
+    --admin-email=*) ADMIN_EMAIL="${arg#*=}" ;;
+    --admin-name=*) ADMIN_NAME="${arg#*=}" ;;
+    --db-name=*) DB_NAME="${arg#*=}" ;;
+    --db-user=*) DB_USER="${arg#*=}" ;;
+    -h|--help) sed -n '2,13p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    *) die "Unbekannte Option: $arg" ;;
+  esac
+done
+
+[ "$(id -u)" -eq 0 ] || die "Bitte als root ausführen (z. B. 'sudo -i' und dann erneut starten)."
+[ -f "$APP_DIR/package.json" ] || die "package.json nicht gefunden in $APP_DIR – Skript muss im Projektordner (deploy/install.sh) liegen."
+grep -q '"name": "oel-kontor"' "$APP_DIR/package.json" || die "$APP_DIR ist nicht das Öl-Kontor-Projekt."
+
+# Domain aus Plesk-Pfad ableiten: /var/www/vhosts/<domain>/...
+if [ -z "$DOMAIN" ] && [[ "$APP_DIR" =~ ^/var/www/vhosts/([^/]+)/ ]]; then DOMAIN="${BASH_REMATCH[1]}"; fi
+HAS_PLESK=0; command -v plesk >/dev/null 2>&1 && HAS_PLESK=1
+[ -n "$DOMAIN" ] || warn "Keine Domain erkannt (--domain=beispiel.de angeben, falls Plesk genutzt wird). SITE_URL kann später im Admin gesetzt werden."
+
+echo "${B}Öl-Kontor – Installation${N}"
+echo "  Projektordner : $APP_DIR"
+echo "  Domain        : ${DOMAIN:-(keine)}"
+echo "  Interner Port : $PORT"
+echo "  Plesk         : $([ $HAS_PLESK -eq 1 ] && echo erkannt || echo 'nicht erkannt')"
+
+# ───── Systembenutzer, unter dem die Anwendung läuft ─────
+APP_USER="$(stat -c '%U' "$APP_DIR")"
+if [ "$APP_USER" = "root" ]; then
+  id oelkontor >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/oelkontor --shell /usr/sbin/nologin oelkontor
+  APP_USER="oelkontor"
+  chown -R "$APP_USER":"$APP_USER" "$APP_DIR"
+fi
+APP_GROUP="$(id -gn "$APP_USER")"
+ok "Anwendung läuft als Benutzer: $APP_USER"
+as_app() { runuser -u "$APP_USER" -- env HOME="$APP_DIR/.home" PATH="$PATH" npm_config_cache="$APP_DIR/.npm-cache" NEXT_TELEMETRY_DISABLED=1 "$@"; }
+mkdir -p "$APP_DIR/.home" "$APP_DIR/.npm-cache"; chown -R "$APP_USER":"$APP_GROUP" "$APP_DIR/.home" "$APP_DIR/.npm-cache"
+
+# ───── 1. Systempakete & Swap ─────
+step "1/9  Systempakete"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y >/dev/null
+apt-get install -y curl ca-certificates gnupg openssl git build-essential postgresql postgresql-contrib >/dev/null
+ok "Basispakete und PostgreSQL vorhanden"
+MEM_MB="$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)"
+SWAP_MB="$(awk '/SwapTotal/ {print int($2/1024)}' /proc/meminfo)"
+if [ "$MEM_MB" -lt 3000 ] && [ "$SWAP_MB" -lt 1500 ] && [ ! -f /swapfile ]; then
+  warn "Wenig Arbeitsspeicher (${MEM_MB} MB) – lege 2 GB Swap an, damit der Build nicht abbricht"
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# ───── 2. Node.js ─────
+step "2/9  Node.js"
+need_node=1
+if command -v node >/dev/null 2>&1; then
+  ver="$(node -v | sed 's/^v//')"; major="${ver%%.*}"; minor="$(echo "$ver" | cut -d. -f2)"
+  if [ "$major" -gt 20 ] || { [ "$major" -eq 20 ] && [ "$minor" -ge 9 ]; }; then need_node=0; fi
+fi
+if [ "$need_node" -eq 1 ]; then
+  curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash - >/dev/null
+  apt-get install -y nodejs >/dev/null
+fi
+NODE_BIN="$(command -v node)"
+ok "Node.js $(node -v) ($NODE_BIN), npm $(npm -v)"
+
+# ───── 3. Datenbank & .env ─────
+step "3/9  Datenbank und Konfiguration (.env)"
+ENV_FILE="$APP_DIR/.env"
+rand() { openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-"$1"; }
+if [ -f "$ENV_FILE" ] && grep -q '^DATABASE_URL=' "$ENV_FILE"; then
+  ok ".env existiert bereits – bleibt unverändert"
+  PORT="$(grep -E '^PORT=' "$ENV_FILE" | tail -1 | cut -d= -f2 | tr -d '"' || echo "$PORT")"; PORT="${PORT:-3100}"
+else
+  DB_PASS="$(rand 28)"
+  if sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='${DB_USER}'" | grep -q 1; then
+    sudo -u postgres psql -v ON_ERROR_STOP=1 -c "ALTER ROLE \"${DB_USER}\" WITH LOGIN PASSWORD '${DB_PASS}'" >/dev/null
+  else
+    sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE \"${DB_USER}\" WITH LOGIN PASSWORD '${DB_PASS}'" >/dev/null
+  fi
+  if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'" | grep -q 1; then
+    sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${DB_NAME}\" OWNER \"${DB_USER}\" TEMPLATE template0 ENCODING 'UTF8'" >/dev/null
+  fi
+  ok "PostgreSQL-Datenbank '${DB_NAME}' (UTF8) und Benutzer '${DB_USER}' bereit"
+  SITE_URL=""; [ -n "$DOMAIN" ] && SITE_URL="https://${DOMAIN}"
+  mkdir -p /var/backups/oelkontor "$APP_DIR/storage/media"
+  umask 077
+  cat > "$ENV_FILE" <<EOF
+# Öl-Kontor – automatisch erzeugt von deploy/install.sh am $(date -Is)
+DATABASE_URL="postgresql://${DB_USER}:${DB_PASS}@127.0.0.1:5432/${DB_NAME}?schema=public"
+APP_SECRET="$(rand 64)"
+SITE_URL="${SITE_URL}"
+MEDIA_DIR="${APP_DIR}/storage/media"
+BACKUP_DIR="/var/backups/oelkontor"
+CRON_TOKEN="$(rand 40)"
+TRUST_PROXY="true"
+NODE_ENV="production"
+PORT="${PORT}"
+HOSTNAME_BIND="127.0.0.1"
+EOF
+  umask 022
+  ok ".env mit zufälligen Schlüsseln erzeugt (Rechte 600)"
+fi
+chown "$APP_USER":"$APP_GROUP" "$ENV_FILE"; chmod 600 "$ENV_FILE"
+mkdir -p /var/backups/oelkontor "$APP_DIR/storage/media"
+chown -R "$APP_USER":"$APP_GROUP" /var/backups/oelkontor "$APP_DIR/storage"
+chmod 700 /var/backups/oelkontor
+
+# ───── 4. Abhängigkeiten, Migrationen, Build ─────
+step "4/9  Abhängigkeiten installieren (npm ci) – dauert einige Minuten"
+cd "$APP_DIR"
+as_app npm ci --no-audit --no-fund
+ok "Abhängigkeiten installiert"
+
+step "5/9  Datenbank-Migrationen und Stammdaten"
+as_app npx prisma migrate deploy
+as_app npm run --silent db:seed
+ok "Schema migriert, Standard-Stammdaten vorhanden"
+
+step "6/9  Produktions-Build – dauert einige Minuten"
+as_app npm run build
+ok "Build erfolgreich"
+
+# ───── 5. Administrator ─────
+step "7/9  Administrator"
+USERS="$(sudo -u postgres psql -d "$DB_NAME" -tAc 'SELECT count(*) FROM "User"' 2>/dev/null || echo 0)"
+CRED_FILE="/root/oelkontor-zugang.txt"
+if [ "${USERS:-0}" -eq 0 ]; then
+  [ -n "$ADMIN_PASSWORD" ] || ADMIN_PASSWORD="$(rand 18)-Ak7!"
+  ADMIN_PASSWORD="$ADMIN_PASSWORD" as_app npx tsx scripts/create-admin.ts --email="$ADMIN_EMAIL" --name="$ADMIN_NAME" --role=ADMIN >/dev/null
+  umask 077
+  {
+    echo "Öl-Kontor – Administrator-Zugang (erzeugt $(date -Is))"
+    echo "Adresse : https://${DOMAIN:-<Ihre-Domain>}/admin"
+    echo "E-Mail  : $ADMIN_EMAIL"
+    echo "Passwort: $ADMIN_PASSWORD"
+    echo "Bitte nach der ersten Anmeldung das Passwort ändern, 2FA aktivieren und diese Datei löschen."
+  } > "$CRED_FILE"
+  umask 022
+  ok "Administrator $ADMIN_EMAIL angelegt (Zugangsdaten: $CRED_FILE)"
+  NEW_ADMIN=1
+else
+  ok "Es existiert bereits ein Administrator – nichts geändert"
+  NEW_ADMIN=0
+fi
+
+# ───── 6. Dienst (systemd) ─────
+step "8/9  Dienst einrichten und starten"
+cat > /etc/systemd/system/oelkontor.service <<EOF
+[Unit]
+Description=Öl-Kontor (Next.js)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=${APP_USER}
+Group=${APP_GROUP}
+WorkingDirectory=${APP_DIR}
+EnvironmentFile=${ENV_FILE}
+ExecStart=${NODE_BIN} server.js
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=20
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target
+EOF
+# Darf der Domain-Benutzer den Dienst neu starten? (für Plesk-Git „Zusätzliche Bereitstellungsaktionen“)
+cat > /etc/sudoers.d/oelkontor <<EOF
+${APP_USER} ALL=(root) NOPASSWD: /usr/bin/systemctl restart oelkontor, /usr/bin/systemctl restart oelkontor.service, /bin/systemctl restart oelkontor
+EOF
+chmod 440 /etc/sudoers.d/oelkontor
+visudo -cf /etc/sudoers.d/oelkontor >/dev/null || { rm -f /etc/sudoers.d/oelkontor; warn "sudoers-Eintrag verworfen (Syntaxfehler)"; }
+systemctl daemon-reload
+systemctl enable oelkontor >/dev/null 2>&1
+systemctl restart oelkontor
+
+ok "Warte auf Start der Anwendung …"
+up=0
+for _ in $(seq 1 40); do
+  if curl -fsS "http://127.0.0.1:${PORT}/api/health" >/dev/null 2>&1; then up=1; break; fi
+  sleep 2
+done
+[ "$up" -eq 1 ] || { journalctl -u oelkontor -n 40 --no-pager || true; die "Die Anwendung startet nicht (siehe Log oben)."; }
+ok "Anwendung läuft: $(curl -fsS "http://127.0.0.1:${PORT}/api/health")"
+
+# Zeitgesteuerte Aufgaben: tägliches Backup und Datenschutz-Bereinigung
+CRON_TOKEN="$(grep -E '^CRON_TOKEN=' "$ENV_FILE" | cut -d= -f2 | tr -d '"')"
+cat > /etc/cron.d/oelkontor <<EOF
+# Öl-Kontor – automatisch erzeugt von deploy/install.sh
+SHELL=/bin/bash
+PATH=$(dirname "$NODE_BIN"):/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+15 3 * * * ${APP_USER} cd ${APP_DIR} && npm run --silent backup -- --keep=14 >> /var/log/oelkontor-backup.log 2>&1
+40 3 * * * root curl -fsS -X POST -H "Authorization: Bearer ${CRON_TOKEN}" http://127.0.0.1:${PORT}/api/cron/cleanup >> /var/log/oelkontor-cleanup.log 2>&1
+EOF
+chmod 644 /etc/cron.d/oelkontor
+ok "Cronjobs: Backup 03:15 Uhr (14 Sätze), Datenschutz-Bereinigung 03:40 Uhr"
+
+# ───── 7. Webserver (Plesk/nginx) und SSL ─────
+step "9/9  Webserver-Anbindung"
+PROXY_BLOCK='location ^~ / {
+    proxy_pass http://127.0.0.1:__PORT__;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_read_timeout 90s;
+    client_max_body_size 12m;
+}'
+SSL_NOTE=""
+if [ "$HAS_PLESK" -eq 1 ] && [ -n "$DOMAIN" ] && plesk bin site --info "$DOMAIN" >/dev/null 2>&1; then
+  CONF_DIR="/var/www/vhosts/system/${DOMAIN}/conf"
+  mkdir -p "$CONF_DIR"
+  printf '%s\n' "${PROXY_BLOCK//__PORT__/$PORT}" > "$CONF_DIR/vhost_nginx.conf"
+  /usr/local/psa/admin/sbin/httpdmng --reconfigure-domain "$DOMAIN" >/dev/null 2>&1 || plesk repair web -domain "$DOMAIN" >/dev/null 2>&1 || warn "Plesk-Webserver-Konfiguration konnte nicht neu erzeugt werden"
+  nginx -t >/dev/null 2>&1 && systemctl reload nginx
+  ok "Plesk-nginx leitet ${DOMAIN} an die Anwendung weiter"
+
+  # Let's Encrypt (nur wenn die Domain bereits auf diesen Server zeigt)
+  if plesk bin extension --list 2>/dev/null | grep -qi letsencrypt; then
+    if plesk bin extension --exec letsencrypt cli.php -d "$DOMAIN" -d "www.$DOMAIN" -m "$ADMIN_EMAIL" >/dev/null 2>&1 \
+       || plesk bin extension --exec letsencrypt cli.php -d "$DOMAIN" -m "$ADMIN_EMAIL" >/dev/null 2>&1; then
+      ok "SSL-Zertifikat (Let's Encrypt) ausgestellt"
+      cat >> "$CONF_DIR/vhost_nginx.conf" <<'EOF'
+
+# HTTP → HTTPS (Let's-Encrypt-Prüfpfad bleibt erreichbar)
+set $ok_redir "$scheme";
+if ($uri ~ ^/\.well-known/acme-challenge/) { set $ok_redir "x"; }
+if ($ok_redir = "http") { return 301 https://$host$request_uri; }
+EOF
+      /usr/local/psa/admin/sbin/httpdmng --reconfigure-domain "$DOMAIN" >/dev/null 2>&1 || true
+      nginx -t >/dev/null 2>&1 && systemctl reload nginx
+    else
+      SSL_NOTE="Zertifikat konnte noch nicht ausgestellt werden (DNS zeigt evtl. noch nicht auf diesen Server). In Plesk: Domain → SSL/TLS-Zertifikate → „Let's Encrypt“ ausführen, danach in den Hosting-Einstellungen die HTTP→HTTPS-Weiterleitung aktivieren."
+      warn "$SSL_NOTE"
+    fi
+  else
+    SSL_NOTE="Let's-Encrypt-Erweiterung nicht gefunden: In Plesk ein SSL-Zertifikat für die Domain aktivieren und HTTP→HTTPS-Weiterleitung einschalten."
+    warn "$SSL_NOTE"
+  fi
+else
+  warn "Plesk-Domain nicht gefunden bzw. kein Plesk: nginx-Konfiguration bitte manuell einbinden."
+  echo "  Beispiel (server-Block):"; printf '%s\n' "${PROXY_BLOCK//__PORT__/$PORT}" | sed 's/^/    /'
+  SSL_NOTE="Reverse-Proxy auf 127.0.0.1:${PORT} manuell einrichten (siehe oben) und SSL aktivieren."
+fi
+
+# ───── Abschluss ─────
+echo
+echo "${B}${G}════════════════════════════════════════════════════════════${N}"
+echo "${B}  Installation abgeschlossen${N}"
+echo "${B}${G}════════════════════════════════════════════════════════════${N}"
+echo "  Website : https://${DOMAIN:-<Ihre-Domain>}"
+echo "  Admin   : https://${DOMAIN:-<Ihre-Domain>}/admin"
+if [ "${NEW_ADMIN:-0}" -eq 1 ]; then
+  echo "  Login   : $ADMIN_EMAIL"
+  echo "  Passwort: ${B}$ADMIN_PASSWORD${N}   (gespeichert in $CRED_FILE)"
+fi
+echo
+echo "  Nächste Schritte im Admin:"
+echo "   1. Anmelden, Passwort ändern und 2FA aktivieren (Sicherheit)"
+echo "   2. Einstellungen → E-Mail (SMTP): Zugangsdaten eintragen und testen"
+echo "   3. Einstellungen → Rechtliches: Hosting-Anbieter, ggf. Registernummer ergänzen"
+echo "   4. Einrichtung: Checkliste abarbeiten (Einsatzgebiete bestätigen, Fotos hochladen)"
+[ -n "$SSL_NOTE" ] && echo "   ! $SSL_NOTE"
+echo
+echo "  Betrieb:  systemctl status oelkontor   |   journalctl -u oelkontor -f"
+echo "  Updates:  bash ${APP_DIR}/deploy/update.sh   (oder Plesk-Git „Bereitstellungsaktion“)"
+echo

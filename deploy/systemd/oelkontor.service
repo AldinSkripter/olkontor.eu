@@ -1,0 +1,32 @@
+[Unit]
+Description=Öl-Kontor (Next.js)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=oelkontor
+Group=oelkontor
+WorkingDirectory=/srv/oelkontor/app
+# Variablen aus Datei (Rechte 600, Besitzer oelkontor) – enthält DATABASE_URL, APP_SECRET, SITE_URL, MEDIA_DIR, PORT …
+EnvironmentFile=/srv/oelkontor/.env
+Environment=NODE_ENV=production
+Environment=HOSTNAME_BIND=127.0.0.1
+# Node-Pfad anpassen (which node). Empfohlen: Node 22 LTS, z. B. über nodesource oder nvm-Installation des Dienstbenutzers.
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+# Geordnetes Herunterfahren (server.js fängt SIGTERM ab)
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+# Härtung
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/oelkontor/storage /srv/oelkontor/backups /srv/oelkontor/app/.next
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

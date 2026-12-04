@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Öl-Kontor – Brand Guidelines</title>
+<style>
+  :root { --gold:#D4A017; --amber:#B87A16; --light:#F2CC60; --black:#191919; --anth:#292929; --ivory:#FAF7EF; --muted:#66635D; --ink:#8A5A09; --line:#E4DDCD; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin:0; font-family: "Hanken Grotesk","Segoe UI",Helvetica,Arial,sans-serif; color:var(--black); background:var(--ivory); line-height:1.6; font-size:17px; }
+  h1,h2,h3 { font-family: "Bricolage Grotesque","Segoe UI",Helvetica,Arial,sans-serif; letter-spacing:-0.02em; line-height:1.1; margin:0 0 .5em; }
+  a { color:var(--ink); }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 24px; }
+  header.top { background:var(--black); color:var(--ivory); border-bottom:4px solid var(--gold); }
+  header.top .wrap { display:flex; flex-wrap:wrap; gap:24px; align-items:center; justify-content:space-between; padding-top:28px; padding-bottom:28px; }
+  header.top img { height:56px; width:auto; display:block; }
+  header.top nav { display:flex; flex-wrap:wrap; gap:6px 18px; }
+  header.top nav a { color:var(--ivory); text-decoration:none; font-weight:600; font-size:15px; }
+  header.top nav a:hover { color:var(--light); }
+  .hero { background:var(--black); color:var(--ivory); padding:48px 0 72px; }
+  .hero h1 { font-size:clamp(2.4rem,6vw,4.4rem); margin:0 0 16px; }
+  .hero h1 em { color:var(--gold); font-style:normal; }
+  .hero p { max-width:62ch; color:#CFC9BB; font-size:1.15rem; margin:0; }
+  section { padding:64px 0; border-bottom:1px solid var(--line); }
+  section h2 { font-size:clamp(1.8rem,3.6vw,2.6rem); }
+  .eyebrow { display:inline-block; font-size:.8rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--ink); margin-bottom:10px; }
+  .grid { display:grid; gap:20px; }
+  .g2 { grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+  .g3 { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:4px; padding:22px; }
+  .card.dark { background:var(--black); border-color:var(--black); color:var(--ivory); }
+  .card.dark .cap, .card.dark .cap a { color:#CFC9BB; }
+  .stage { display:flex; align-items:center; justify-content:center; min-height:150px; padding:20px; border-radius:3px; margin-bottom:12px; }
+  .stage.light { background:#fff; border:1px solid var(--line); }
+  .stage.ivory { background:var(--ivory); border:1px solid var(--line); }
+  .stage.dark { background:var(--black); }
+  .stage.anth { background:var(--anth); }
+  .stage.gold { background:var(--gold); }
+  .stage img { max-width:100%; max-height:130px; height:auto; }
+  .cap { font-size:.88rem; color:var(--muted); margin:0; }
+  .cap strong { color:inherit; }
+  code { font-family:Consolas,Menlo,monospace; font-size:.88em; background:#F3EEDF; padding:1px 5px; border-radius:2px; }
+  .dark code { background:#333; color:var(--light); }
+  table { display:block; max-width:100%; overflow-x:auto; width:100%; border-collapse:collapse; font-size:.92rem; background:#fff; border:1px solid var(--line); }
+  th,td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#F3EEDF; font-size:.76rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .swatch { height:90px; border-radius:3px; margin-bottom:10px; border:1px solid rgba(0,0,0,.08); display:flex; align-items:flex-end; padding:8px; font-size:.8rem; font-weight:700; }
+  .no { border-left:4px solid #B42318; padding-left:14px; margin:10px 0; }
+  .ok { border-left:4px solid var(--gold); padding-left:14px; margin:10px 0; }
+  .clear { position:relative; display:inline-block; padding:28px; outline:1px dashed var(--amber); background:#fff; }
+  .clear img { display:block; height:64px; width:auto; }
+  .hint { background:#FDF8E6; border-left:4px solid var(--amber); padding:12px 16px; font-size:.95rem; }
+  footer { background:var(--black); color:#A19D93; padding:32px 0; font-size:.9rem; }
+  @media (max-width:560px) { body { font-size:16px; } section { padding:44px 0; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <img src="logo-horizontal-dark.svg" alt="Öl-Kontor" width="240" height="55">
+    <nav aria-label="Abschnitte">
+      <a href="#marke">Marke</a><a href="#logo">Logo</a><a href="#farben">Farben</a><a href="#schrift">Schrift</a><a href="#bild">Bildsprache</a><a href="#anwendung">Anwendung</a><a href="#dateien">Dateien</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <p class="eyebrow" style="color:var(--light)">Brand Guidelines · Version 1.0</p>
+    <h1>Wert aus jedem <em>Tropfen.</em></h1>
+    <p>Regeln für Logo, Farbe, Schrift, Bildsprache und Anwendung der Marke Öl-Kontor – für Website, Druck, Fahrzeuge und Social Media.</p>
+  </div>
+</div>
+
+<section id="marke">
+  <div class="wrap">
+    <span class="eyebrow">01 · Markenkern</span>
+    <h2>Regional, persönlich, verlässlich</h2>
+    <div class="grid g2">
+      <div>
+        <p>Öl-Kontor kauft gebrauchte Speiseöle und pflanzliche Fette von Gastronomie und Gewerbe an und holt sie nach Terminvereinbarung ab. <strong>Kontor</strong> steht für den Handel: ein Ort, an dem Werte bewertet und vereinbart werden.</p>
+        <p>Die Marke ist <strong>kein Industriekonzern</strong>, keine Raffinerie und kein Öko-Template: <strong>kein Grün</strong>, keine Tanklastwagen. Gold und Amber stehen für das Öl und seinen Wert, Anthrazit für Ernsthaftigkeit, Elfenbein für Klarheit.</p>
+      </div>
+      <div class="card">
+        <table>
+          <tr><th>Slogan</th><td>„Wert aus jedem Tropfen.“</td></tr>
+          <tr><th>Werte</th><td>Verlässlichkeit · Transparenz · persönliche Absprache · Sorgfalt im Umgang mit Ressourcen</td></tr>
+          <tr><th>Charakter</th><td>ruhig, seriös, handwerklich-präzise; hochwertig, nicht luxuriös</td></tr>
+          <tr><th>Tonalität</th><td>Sie-Ansprache, kurze Sätze, keine erfundenen Zahlen oder Superlative</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="logo">
+  <div class="wrap">
+    <span class="eyebrow">02 · Logo</span>
+    <h2>Das „Ö“ aus Scheibe, Tropfen und Tropfen</h2>
+    <div class="grid g2" style="align-items:center">
+      <div>
+        <p>Das Symbol ist ein <strong>Ö</strong>: eine goldene <strong>Scheibe</strong> (Ölfilm bzw. Fass von oben, zugleich der Buchstabe O), deren Innenraum als <strong>Öltropfen</strong> ausgespart ist, und deren zwei <strong>Umlautpunkte</strong> zwei Tropfen sind. Eine <strong>Deep-Amber-Sichel</strong> gibt Tiefe – flach, ohne Verlauf.</p>
+        <p>Die Wortmarke <strong>ÖL-KONTOR</strong> steht in Versalien (Hanken Grotesk ExtraBold, Vektorpfad) mit einem <strong>goldenen Balken</strong> als Bindestrich.</p>
+      </div>
+      <div class="stage light" style="min-height:240px"><img src="symbol.svg" alt="Öl-Kontor Symbol" style="max-height:200px"></div>
+    </div>
+
+    <h3 style="margin-top:40px">Varianten</h3>
+    <div class="grid g2">
+      <div class="card"><div class="stage light"><img src="logo-primary.svg" alt="Primary Logo hell"></div><p class="cap"><strong>Primary</strong> (Symbol + Wortmarke + Slogan) · <code>logo-primary.svg</code></p></div>
+      <div class="card dark"><div class="stage dark" style="border:1px solid #333"><img src="logo-primary-dark.svg" alt="Primary Logo dunkel"></div><p class="cap"><strong>Primary dunkel</strong> · <code>logo-primary-dark.svg</code></p></div>
+      <div class="card"><div class="stage light"><img src="logo-horizontal.svg" alt="Horizontales Logo"></div><p class="cap"><strong>Horizontal</strong> · <code>logo-horizontal.svg</code></p></div>
+      <div class="card dark"><div class="stage dark" style="border:1px solid #333"><img src="logo-horizontal-dark.svg" alt="Horizontales Logo dunkel"></div><p class="cap"><strong>Horizontal dunkel</strong> · <code>logo-horizontal-dark.svg</code></p></div>
+      <div class="card"><div class="stage light"><img src="logo-vertical.svg" alt="Vertikales Logo" style="max-height:170px"></div><p class="cap"><strong>Vertical</strong> · <code>logo-vertical.svg</code></p></div>
+      <div class="card dark"><div class="stage dark" style="border:1px solid #333"><img src="logo-vertical-dark.svg" alt="Vertikales Logo dunkel" style="max-height:170px"></div><p class="cap"><strong>Vertical dunkel</strong> · <code>logo-vertical-dark.svg</code></p></div>
+      <div class="card"><div class="stage light"><img src="wordmark.svg" alt="Wortmarke"></div><p class="cap"><strong>Wortmarke</strong> · <code>wordmark.svg</code>, <code>wordmark-dark.svg</code></p></div>
+      <div class="card"><div class="stage ivory"><img src="symbol.svg" alt="Symbol" style="max-height:110px"></div><p class="cap"><strong>Brand Symbol</strong> · <code>symbol.svg</code>, <code>symbol-dark.svg</code></p></div>
+    </div>
+
+    <h3 style="margin-top:40px">Monochrom</h3>
+    <div class="grid g2">
+      <div class="card"><div class="stage light"><img src="logo-mono-black.svg" alt="Logo einfarbig schwarz"></div><p class="cap">Schwarz · <code>logo-mono-black.svg</code></p></div>
+      <div class="card"><div class="stage dark"><img src="logo-mono-white.svg" alt="Logo einfarbig weiß"></div><p class="cap">Weiß · <code>logo-mono-white.svg</code></p></div>
+    </div>
+
+    <h3 style="margin-top:40px">Schutzzone und Mindestgröße</h3>
+    <div class="grid g2">
+      <div>
+        <p>Freiraum rundum: <strong>x = Durchmesser eines Umlautpunkts</strong> (≈ 12,5 % der Symbolhöhe), mindestens <strong>2 x</strong> zu Kanten und anderen Elementen.</p>
+        <table>
+          <tr><th>Variante</th><th>Digital</th><th>Print</th></tr>
+          <tr><td>Symbol</td><td>16 px Höhe</td><td>5 mm Höhe</td></tr>
+          <tr><td>Horizontal / Primary</td><td>120 px Breite</td><td>30 mm Breite</td></tr>
+          <tr><td>Vertical</td><td>64 px Breite</td><td>18 mm Breite</td></tr>
+        </table>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center"><span class="clear"><img src="logo-horizontal.svg" alt="Logo mit gestrichelter Schutzzone"></span></div>
+    </div>
+
+    <h3 style="margin-top:40px">Verbote</h3>
+    <div class="grid g3">
+      <div class="no">Keine <strong>Verzerrung</strong> oder Drehung – nur proportional skalieren.</div>
+      <div class="no">Keine <strong>Schatten, Leuchteffekte, Verläufe</strong> oder Konturen.</div>
+      <div class="no">Keine <strong>Farbänderung</strong>, <strong>kein Grün</strong>; nur die freigegebenen Varianten.</div>
+      <div class="no">Symbol und Wortmarke <strong>nicht neu anordnen</strong>, Schrift nicht ersetzen.</div>
+      <div class="no">Nicht auf <strong>unruhigen Fotos</strong>; helle Variante nicht auf Weiß, dunkle nicht auf Anthrazit.</div>
+      <div class="no">Keine <strong>Tankwagen-, Raffinerie- oder Motoröl-Bildsprache</strong> im Umfeld des Logos.</div>
+    </div>
+  </div>
+</section>
+
+<section id="farben">
+  <div class="wrap">
+    <span class="eyebrow">03 · Farben</span>
+    <h2>Gold, Anthrazit, Elfenbein</h2>
+    <div class="grid g3">
+      <div><div class="swatch" style="background:#D4A017;color:#191919">Primary Oil Gold</div><p class="cap"><code>#D4A017</code><br>RGB 212 · 160 · 23<br>CMYK* 0 · 25 · 89 · 17</p></div>
+      <div><div class="swatch" style="background:#B87A16;color:#fff">Deep Amber</div><p class="cap"><code>#B87A16</code><br>RGB 184 · 122 · 22<br>CMYK* 0 · 34 · 88 · 28</p></div>
+      <div><div class="swatch" style="background:#F2CC60;color:#191919">Light Oil Gold</div><p class="cap"><code>#F2CC60</code><br>RGB 242 · 204 · 96<br>CMYK* 0 · 16 · 60 · 5</p></div>
+      <div><div class="swatch" style="background:#191919;color:#FAF7EF">Premium Black</div><p class="cap"><code>#191919</code><br>RGB 25 · 25 · 25<br>CMYK* 0 · 0 · 0 · 90</p></div>
+      <div><div class="swatch" style="background:#292929;color:#FAF7EF">Anthracite</div><p class="cap"><code>#292929</code><br>RGB 41 · 41 · 41<br>CMYK* 0 · 0 · 0 · 84</p></div>
+      <div><div class="swatch" style="background:#FAF7EF;color:#191919">Warm Ivory</div><p class="cap"><code>#FAF7EF</code><br>RGB 250 · 247 · 239<br>CMYK* 0 · 1 · 4 · 2</p></div>
+      <div><div class="swatch" style="background:#fff;color:#191919">Pure White</div><p class="cap"><code>#FFFFFF</code><br>RGB 255 · 255 · 255</p></div>
+      <div><div class="swatch" style="background:#66635D;color:#fff">Secondary Text</div><p class="cap"><code>#66635D</code><br>RGB 102 · 99 · 93<br>CMYK* 0 · 3 · 9 · 60</p></div>
+      <div><div class="swatch" style="background:#8A5A09;color:#fff">Amber Ink</div><p class="cap"><code>#8A5A09</code><br>RGB 138 · 90 · 9<br>CMYK* 0 · 35 · 93 · 46<br>goldener Text auf Hell</p></div>
+    </div>
+    <p class="cap" style="margin-top:14px">* Einfache Umrechnung. Für Druck: Farbprofil der Druckerei verwenden und per Andruck abstimmen; Pantone-Zuordnung erst nach Abgleich festlegen.</p>
+
+    <h3 style="margin-top:36px">Kontraste (WCAG 2.2, berechnet)</h3>
+    <div style="overflow-x:auto">
+    <table>
+      <tr><th>Vordergrund</th><th>Hintergrund</th><th>Verhältnis</th><th>Stufe</th></tr>
+      <tr><td>Primary Oil Gold</td><td>Premium Black</td><td>7,40 : 1</td><td>AAA</td></tr>
+      <tr><td>Primary Oil Gold</td><td>Anthracite</td><td>6,12 : 1</td><td>AA</td></tr>
+      <tr><td>Primary Oil Gold</td><td>Pure White</td><td>2,38 : 1</td><td><strong>nicht bestanden</strong></td></tr>
+      <tr><td>Primary Oil Gold</td><td>Warm Ivory</td><td>2,22 : 1</td><td><strong>nicht bestanden</strong></td></tr>
+      <tr><td>Light Oil Gold</td><td>Premium Black / Anthracite</td><td>11,37 : 1 / 9,41 : 1</td><td>AAA</td></tr>
+      <tr><td>Deep Amber</td><td>Pure White / Warm Ivory</td><td>3,60 : 1 / 3,36 : 1</td><td>nur großer Text/UI</td></tr>
+      <tr><td>Amber Ink</td><td>Pure White / Warm Ivory</td><td>5,92 : 1 / 5,53 : 1</td><td>AA</td></tr>
+      <tr><td>Premium Black</td><td>Warm Ivory / Pure White</td><td>16,42 : 1 / 17,58 : 1</td><td>AAA</td></tr>
+      <tr><td>Secondary Text</td><td>Warm Ivory / Pure White</td><td>5,59 : 1 / 5,99 : 1</td><td>AA</td></tr>
+    </table>
+    </div>
+    <p class="hint" style="margin-top:16px"><strong>Regel:</strong> Gold niemals für kleinen Text auf hellem Grund – dort Amber Ink oder Schwarz. Goldene Flächen immer mit <strong>schwarzem</strong> Text (7,4 : 1).</p>
+  </div>
+</section>
+
+<section id="schrift">
+  <div class="wrap">
+    <span class="eyebrow">04 · Typografie</span>
+    <h2>Zwei Schriften, klare Hierarchie</h2>
+    <div class="grid g2">
+      <div class="card">
+        <p class="cap">Überschriften · Bricolage Grotesque Bold</p>
+        <p style="font-family:'Bricolage Grotesque','Segoe UI',Arial,sans-serif;font-weight:700;font-size:2.6rem;line-height:1.05;letter-spacing:-.02em;margin:8px 0">Ihr Altspeiseöl ist mehr wert.</p>
+        <p class="cap">Laufweite −2 %, Zeilenhöhe 1,08. Auf Dunkel mit goldener Hervorhebung.</p>
+      </div>
+      <div class="card">
+        <p class="cap">Fließtext · Hanken Grotesk Regular / SemiBold</p>
+        <p style="margin:8px 0">Wir kaufen gebrauchtes Speiseöl und pflanzliche Fette von Gastronomie und Gewerbe an und holen sie nach Terminvereinbarung ab. <strong>Die Anfrage ist unverbindlich.</strong></p>
+        <p class="cap">17 px, Zeilenhöhe 1,65, linksbündig.</p>
+      </div>
+    </div>
+    <p class="cap" style="margin-top:12px">Lizenz: SIL Open Font License 1.1, lokal gehostet. Ersatzschriften: Segoe UI, Helvetica, Arial. Die Wortmarke im Logo ist bereits in Pfade umgewandelt.</p>
+  </div>
+</section>
+
+<section id="bild">
+  <div class="wrap">
+    <span class="eyebrow">05 · Bildsprache und Tonalität</span>
+    <h2>Küche, Fass, Abholung – nicht Industrie</h2>
+    <div class="grid g2">
+      <div>
+        <h3>Ja</h3>
+        <div class="ok">Gastronomische Küchen, Fritteusen, Sammelbehälter und Fässer, saubere Lagerung, Abholung im Betrieb, ruhiges Licht in warmen Tönen.</div>
+        <div class="ok">Eigene, echte Fotos. Illustrationen flächig, geometrisch, reduziert (Fass, Kanister, Tropfen, Ringe).</div>
+      </div>
+      <div>
+        <h3>Nein</h3>
+        <div class="no">Tank-LKW, Sattelzüge, Raffinerien, Ölplattformen, Tankstellen, Motoröl, riesige Industriehallen.</div>
+        <div class="no">Frisches Speiseöl als Verkaufsprodukt inszenieren, grüne Blätter/Öko-Symbolik, unechte Fotos von Team oder Fahrzeugen, Stock-Fotos als „echt“.</div>
+      </div>
+    </div>
+    <h3 style="margin-top:28px">Tonalität</h3>
+    <p>Sachlich, freundlich, direkt; „Sie“-Ansprache. <em>Ja:</em> „Konditionen vereinbaren wir individuell mit Ihnen.“ · <em>Nein:</em> „Garantiert bester Preis“, „Abholung innerhalb von 24 Stunden“ (ohne bestätigte Zusage).</p>
+  </div>
+</section>
+
+<section id="anwendung">
+  <div class="wrap">
+    <span class="eyebrow">06 · Anwendungen</span>
+    <h2>Vom Fass bis zur Website</h2>
+    <div class="grid g2">
+      <div class="card">
+        <div class="stage dark"><img src="logo-horizontal-dark.svg" alt="Website-Header" style="max-height:60px"></div>
+        <p class="cap"><strong>Website:</strong> dunkler Header mit <code>logo-horizontal-dark</code>, Footer mit <code>logo-primary-dark</code>; goldene Buttons mit schwarzem Text; flache Karten mit max. 4 px Radius.</p>
+      </div>
+      <div class="card">
+        <div class="stage ivory" style="gap:16px"><img src="logo-primary.svg" alt="Visitenkarte Vorderseite" style="max-height:70px;max-width:50%"><div style="width:110px;height:70px;background:#292929;display:flex;align-items:center;justify-content:center"><img src="symbol-dark.svg" alt="Visitenkarte Rückseite" style="height:48px"></div></div>
+        <p class="cap"><strong>Visitenkarte (85 × 55 mm):</strong> Vorderseite Elfenbein mit <code>logo-primary</code> (30–35 mm), Rückseite Anthrazit mit Symbol. Nur bestätigte Kontaktdaten (Telefon +49 160 8140656).</p>
+      </div>
+      <div class="card">
+        <div class="stage ivory"><img src="logo-vertical.svg" alt="Etikett" style="max-height:120px"></div>
+        <p class="cap"><strong>Fässer, Behälter, Etiketten:</strong> Elfenbein-Etikett mit <code>logo-vertical</code> oder Symbol; Einfarb-Druck mit <code>logo-mono-black</code>. Hinweistext („Nur gebrauchtes Speiseöl pflanzlicher Herkunft“) vom Inhaber freigeben.</p>
+      </div>
+      <div class="card">
+        <div class="stage anth"><img src="logo-mono-white.svg" alt="Arbeitskleidung"></div>
+        <p class="cap"><strong>Arbeitskleidung:</strong> Stick/Siebdruck einfarbig (Weiß auf Anthrazit, Schwarz auf Hell), mind. 60 mm Breite, max. 2 Stickfarben (Gold + Weiß).</p>
+      </div>
+      <div class="card">
+        <div class="stage light"><img src="logo-horizontal.svg" alt="Angebot Kopfzeile" style="max-height:48px"></div>
+        <p class="cap"><strong>Dokumente/Angebote:</strong> Logo oben links (≈ 14 mm Höhe), goldene Linie 1 pt, Fußzeile in Secondary Text 8 pt mit Pflichtangaben.</p>
+      </div>
+      <div class="card">
+        <div class="stage gold"><img src="logo-mono-black.svg" alt="Fahrzeugbeschriftung" style="max-height:80px"></div>
+        <p class="cap"><strong>Fahrzeuge:</strong> nur Logo + Kontakt (Telefon, Web), Mindesthöhe 12 cm; <strong>keine</strong> Illustrationen von Tankwagen. Goldene Fläche stets mit schwarzer Schrift.</p>
+      </div>
+      <div class="card">
+        <div class="stage ivory"><img src="social-profile.png" alt="Social-Media-Profilbild" style="max-height:120px;border-radius:50%"></div>
+        <p class="cap"><strong>Social Media:</strong> Profilbild <code>social-profile.png</code>, Vorschaubild <code>og-image.png</code>.</p>
+      </div>
+      <div class="card">
+        <div class="stage light"><img src="logo-email.png" alt="E-Mail-Signatur Logo" style="max-height:48px"></div>
+        <p class="cap"><strong>E-Mail-Signatur:</strong> Vorlage <code>brand/email-signature.html</code> im Repository; Platzhalter ersetzen, Logo <code>logo-email.png</code> verwenden.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="dateien" style="border-bottom:none">
+  <div class="wrap">
+    <span class="eyebrow">07 · Dateien</span>
+    <h2>Alle Assets in <code>public/brand/</code></h2>
+    <div style="overflow-x:auto">
+    <table>
+      <tr><th>Gruppe</th><th>Dateien</th></tr>
+      <tr><td>SVG-Logos</td><td><code>logo-primary[-dark].svg</code>, <code>logo-horizontal[-dark].svg</code>, <code>logo-vertical[-dark].svg</code>, <code>wordmark[-dark].svg</code>, <code>symbol[-dark].svg</code></td></tr>
+      <tr><td>Monochrom (SVG)</td><td><code>logo-mono-black.svg</code>, <code>logo-mono-white.svg</code>, <code>logo-vertical-mono-black.svg</code>, <code>logo-vertical-mono-white.svg</code>, <code>symbol-mono-black.svg</code>, <code>symbol-mono-white.svg</code></td></tr>
+      <tr><td>PNG (transparent)</td><td><code>logo-primary[-dark].png</code>, <code>logo-horizontal[-dark].png</code>, <code>logo-vertical[-dark].png</code>, <code>wordmark.png</code>, <code>symbol.png</code>, <code>logo-mono-black.png</code>, <code>logo-mono-white.png</code>, <code>logo-email[-dark].png</code></td></tr>
+      <tr><td>Favicons</td><td><code>favicon.svg</code>, <code>favicon.ico</code> (16/32/48), <code>favicon-32.png</code></td></tr>
+      <tr><td>App-Icons</td><td><code>apple-touch-icon.png</code> (180), <code>android-chrome-192.png</code>, <code>android-chrome-512.png</code>, <code>maskable-512.png</code></td></tr>
+      <tr><td>Social/Open Graph</td><td><code>social-profile.png</code> (1024), <code>og-image.png</code> / <code>og-image.svg</code> (1200 × 630)</td></tr>
+    </table>
+    </div>
+    <p class="cap" style="margin-top:16px">Logos nie manuell bearbeiten: Änderungen in <code>src/components/brand/geometry.ts</code> bzw. <code>scripts/build-brand.ts</code>, danach <code>npm run brand</code>.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Öl-Kontor · Steinmauerweg 8 · 77886 Lauf · Brand Guidelines 1.0 · Interne Arbeitsunterlage</div>
+</footer>
+</body>
+</html>
