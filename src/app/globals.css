@@ -50,6 +50,7 @@
 
 @layer base {
   html {
+    color-scheme: only light;
     scroll-behavior: smooth;
     scroll-padding-top: 6rem;
     -webkit-text-size-adjust: 100%;

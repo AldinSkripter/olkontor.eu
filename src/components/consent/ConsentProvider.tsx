@@ -6,6 +6,8 @@ import {
   CONSENT_COOKIE,
   CONSENT_DAYS,
   activeCategories,
+  categorySignature,
+  consentStillValid,
   hasOptionalServices,
   newConsent,
   parseConsent,
@@ -63,7 +65,7 @@ export function ConsentProvider({ config: configProp, children }: { config: Cons
   // er wird daher bewusst erst nach der Hydration gelesen.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    const c = readCookie();
+    const c = consentStillValid(config, readCookie());
     consentRef.current = c;
     setConsent(c);
     setReady(true);
@@ -86,7 +88,7 @@ export function ConsentProvider({ config: configProp, children }: { config: Cons
 
   const save = useCallback(
     (stats: boolean, marketing: boolean, media: boolean) => {
-      const c = newConsent(stats, marketing, media);
+      const c = newConsent(stats, marketing, media, Date.now(), categorySignature(config));
       writeCookie(c);
       consentRef.current = c;
       setConsent(c);
@@ -119,7 +121,7 @@ export function ConsentProvider({ config: configProp, children }: { config: Cons
       {ready && consent !== null && !settingsOpen && <FloatingCookieButton onClick={openSettings} />}
       <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-[4.75rem] left-[4.5rem] z-40 md:bottom-16 md:left-[5.25rem]">
         {saved && (
-          <p className="on-dark flex items-center gap-2 rounded-sm border border-gold-500/60 bg-ink-950 px-3.5 py-2.5 text-sm font-semibold text-ivory-50 shadow-pop">
+          <p className="on-dark flex items-center gap-2 rounded-sm border border-gold-500/60 max-md:sr-only bg-ink-950 px-3.5 py-2.5 text-sm font-semibold text-ivory-50 shadow-pop">
             <IconCheckSmall width={16} height={16} className="shrink-0 text-gold-400" />
             Ihre Auswahl wurde gespeichert.
           </p>
@@ -152,9 +154,9 @@ function FloatingCookieButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label="Cookie-Einstellungen"
       title="Cookie-Einstellungen"
-      className={`on-dark fixed bottom-[4.75rem] left-4 z-40 grid h-11 w-11 place-items-center rounded-full border border-gold-500/70 bg-ink-950 shadow-pop transition duration-500 ease-out hover:scale-105 hover:border-gold-300 motion-reduce:transition-none md:bottom-16 md:left-5 ${typing ? 'max-md:hidden' : ''} ${on ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
+      className={`on-dark fixed bottom-[4.75rem] left-4 z-40 grid h-10 w-10 place-items-center rounded-full border border-gold-500/70 bg-ink-950 shadow-pop transition duration-500 ease-out hover:scale-105 hover:border-gold-300 motion-reduce:transition-none max-md:bottom-[4.5rem] max-md:left-3 max-md:opacity-80 md:h-11 md:w-11 md:bottom-16 md:left-5 ${typing ? 'max-md:hidden' : ''} ${on ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
     >
-      <CookieIcon size={28} />
+      <CookieIcon size={26} />
     </button>
   );
 }
@@ -185,14 +187,14 @@ function ConsentBanner({
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-white/25 md:hidden" />
-      <div className="flex flex-col gap-5 p-5 md:flex-row md:items-center md:gap-8 md:p-7">
+      <div className="flex flex-col gap-3.5 p-4 md:flex-row md:items-center md:gap-8 md:p-7">
         <div className="flex min-w-0 flex-1 gap-4">
-          <CookieIcon size={52} className="mt-0.5 shrink-0" />
+          <CookieIcon size={40} className="mt-0.5 shrink-0 md:h-[52px] md:w-[52px]" />
           <div className="min-w-0">
-            <h2 id="consent-title" className="font-display text-xl font-bold">
+            <h2 id="consent-title" className="font-display text-lg font-bold md:text-xl">
               Ihre Privatsphäre
             </h2>
-            <p id="consent-text" className="mt-1.5 text-[0.93rem] leading-relaxed text-ink-200">
+            <p id="consent-text" className="mt-1 text-[0.86rem] leading-snug text-ink-200 md:mt-1.5 md:text-[0.93rem] md:leading-relaxed">
               {optional ? (
                 <>
                   Wir möchten {listDe(names)} nutzen, um unsere Website zu verbessern. Das geschieht nur mit Ihrer Einwilligung – bis dahin werden keine Daten an Google übertragen. Notwendige Speicherung ist immer aktiv.
@@ -206,25 +208,25 @@ function ConsentBanner({
             </p>
           </div>
         </div>
-        <div className={`grid shrink-0 gap-2.5 md:w-[21rem] ${optional ? '' : 'sm:grid-cols-2 md:grid-cols-1'}`}>
+        <div className={`grid shrink-0 grid-cols-2 gap-2 md:w-[21rem] md:grid-cols-1 md:gap-2.5 ${optional ? 'max-md:[&>*:last-child]:col-span-2' : ''}`}>
           {optional ? (
             <>
-              <button type="button" onClick={onRejectAll} className="btn btn-outline">
+              <button type="button" onClick={onRejectAll} className="btn btn-outline max-md:min-h-11 max-md:px-3 max-md:py-2 max-md:text-[0.9rem]">
                 Nur notwendige
               </button>
-              <button type="button" onClick={onAcceptAll} className="btn btn-outline">
+              <button type="button" onClick={onAcceptAll} className="btn btn-outline max-md:min-h-11 max-md:px-3 max-md:py-2 max-md:text-[0.9rem]">
                 Alle akzeptieren
               </button>
-              <button type="button" onClick={onSettings} className="btn btn-outline">
+              <button type="button" onClick={onSettings} className="btn btn-outline max-md:min-h-11 max-md:px-3 max-md:py-2 max-md:text-[0.9rem]">
                 Einstellungen
               </button>
             </>
           ) : (
             <>
-              <button type="button" onClick={onRejectAll} className="btn btn-outline">
+              <button type="button" onClick={onRejectAll} className="btn btn-outline max-md:min-h-11 max-md:px-3 max-md:py-2 max-md:text-[0.9rem]">
                 Verstanden
               </button>
-              <button type="button" onClick={onSettings} className="btn btn-outline">
+              <button type="button" onClick={onSettings} className="btn btn-outline max-md:min-h-11 max-md:px-3 max-md:py-2 max-md:text-[0.9rem]">
                 Einstellungen
               </button>
             </>
@@ -252,9 +254,10 @@ function CategoryRow({
   checked: boolean;
   onChange?: (v: boolean) => void;
 }) {
-  const disabled = state !== 'toggle';
+  // Nur „immer aktiv“ ist gesperrt. Kategorien ohne aktuell eingesetzten Dienst lassen sich ebenfalls einstellen (gilt nur, wenn ein Dienst später eingeführt wird – dann wird ohnehin neu gefragt).
+  const disabled = state === 'locked';
   const isOn = state === 'locked' ? true : checked;
-  const stateText = state === 'locked' ? 'Immer aktiv' : state === 'inactive' ? 'Derzeit nicht aktiv' : isOn ? 'An' : 'Aus';
+  const stateText = state === 'locked' ? 'Immer aktiv' : isOn ? 'An' : 'Aus';
   return (
     <li>
       <label

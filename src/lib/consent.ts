@@ -11,7 +11,8 @@ export const CONSENT_COOKIE = 'ok_consent';
 export const CONSENT_DAYS = 180;
 export const CONSENT_VERSION = 1;
 
-export type Consent = { v: 1; stats: boolean; marketing: boolean; media: boolean; ts: number };
+/** `a` = Signatur der zum Zeitpunkt der Entscheidung aktiven Kategorien (z. B. "000"). Ändert sich die Konfiguration, wird neu gefragt. */
+export type Consent = { v: 1; stats: boolean; marketing: boolean; media: boolean; ts: number; a?: string };
 
 export type TrackingConfig = {
   gtmId: string;
@@ -40,12 +41,24 @@ export function consentSystemActive(cfg: ConsentConfig): boolean {
   return cfg.always || cfg.maps || trackingActive(cfg);
 }
 
-export function newConsent(stats: boolean, marketing: boolean, media = false, now = Date.now()): Consent {
-  return { v: CONSENT_VERSION, stats, marketing, media, ts: now };
+export function newConsent(stats: boolean, marketing: boolean, media = false, now = Date.now(), a?: string): Consent {
+  return a === undefined ? { v: CONSENT_VERSION, stats, marketing, media, ts: now } : { v: CONSENT_VERSION, stats, marketing, media, ts: now, a };
+}
+
+/** Signatur der aktuell aktiven optionalen Kategorien: je Stelle 1 = aktiv (Statistik, Marketing, Medien). */
+export function categorySignature(cfg: ConsentConfig): string {
+  const k = activeCategories(cfg);
+  return `${+k.stats}${+k.marketing}${+k.media}`;
+}
+
+/** Eine gespeicherte Entscheidung gilt nur für die Kategorien, die beim Speichern aktiv waren. Kommt ein Dienst hinzu, wird neu gefragt. */
+export function consentStillValid(cfg: ConsentConfig, consent: Consent | null): Consent | null {
+  if (!consent) return null;
+  return (consent.a ?? '000') === categorySignature(cfg) ? consent : null;
 }
 
 export function serializeConsent(c: Consent): string {
-  return encodeURIComponent(JSON.stringify({ v: c.v, stats: c.stats, marketing: c.marketing, media: c.media, ts: c.ts }));
+  return encodeURIComponent(JSON.stringify(c.a === undefined ? { v: c.v, stats: c.stats, marketing: c.marketing, media: c.media, ts: c.ts } : { v: c.v, stats: c.stats, marketing: c.marketing, media: c.media, ts: c.ts, a: c.a }));
 }
 
 /** Liest den Cookie-Wert. Ungültige, manipulierte oder abgelaufene Werte ergeben `null` (= keine Entscheidung). */
@@ -61,7 +74,8 @@ export function parseConsent(raw: string | null | undefined, now = Date.now()): 
     if (typeof d.ts !== 'number' || !Number.isFinite(d.ts)) return null;
     if (d.ts > now + 60_000) return null;
     if (now - d.ts > CONSENT_DAYS * 86_400_000) return null;
-    return { v: 1, stats: d.stats, marketing: d.marketing, media: d.media === true, ts: d.ts };
+    const base = { v: 1 as const, stats: d.stats, marketing: d.marketing, media: d.media === true, ts: d.ts };
+    return typeof d.a === 'string' && /^[01]{3}$/.test(d.a) ? { ...base, a: d.a } : base;
   } catch {
     return null;
   }
