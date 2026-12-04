@@ -13,7 +13,7 @@ export type Crumb = { name: string; path: string };
 export function Crumbs({ crumbs, tone = 'dark' }: { crumbs: Crumb[]; tone?: 'dark' | 'light' }) {
   const dark = tone === 'dark';
   return (
-    <nav aria-label="Brotkrumen" className={`text-sm ${dark ? 'text-ink-300' : 'text-ink-700'}`}>
+    <nav aria-label="Brotkrumen" className={`text-sm ${dark ? 'text-ink-300' : 'text-ink-900'}`}>
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {crumbs.map((c, i) => (
           <li key={c.path} className="flex items-center gap-2">

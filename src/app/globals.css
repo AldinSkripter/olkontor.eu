@@ -50,7 +50,7 @@
 
 @layer base {
   html {
-    color-scheme: only light;
+    color-scheme: light dark;
     scroll-behavior: smooth;
     scroll-padding-top: 6rem;
     -webkit-text-size-adjust: 100%;
@@ -147,7 +147,7 @@
   @media (min-width: 640px) { .btn { white-space: nowrap; } }
   .btn:active { transform: translateY(1px); }
   .btn[disabled], .btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
-  .btn-primary { background: var(--color-gold-500); color: var(--color-ink-950); }
+  .btn-primary { background: var(--color-gold-500); color: #191919; }
   .btn-primary:hover { background: var(--color-gold-300); box-shadow: 0 10px 24px -12px rgb(212 160 23 / 0.7); }
   .btn-dark { background: var(--color-ink-950); color: var(--color-ivory-50); }
   .btn-dark:hover { background: var(--color-ink-800); }
@@ -188,7 +188,7 @@
     width: 100%;
     min-height: 3rem;
     padding: 0.65rem 0.9rem;
-    background: #fff;
+    background: var(--color-white);
     border: 1.5px solid var(--color-ink-300);
     border-radius: var(--radius-sm);
     color: var(--color-ink-950);
@@ -238,7 +238,7 @@
 
   /* Karte (flach, scharfkantig, mit Haarlinie) */
   .card {
-    background: #fff;
+    background: var(--color-white);
     border: 1px solid var(--color-ink-200);
     border-radius: var(--radius-md);
   }
@@ -309,4 +309,76 @@
   .p2-check li:last-child { border-bottom: 0; }
   .p2-check li::before { content: ''; position: absolute; left: 0; top: 1.2rem; width: 1.15rem; height: 1.15rem; border: 2px solid var(--color-gold-500); }
   .p2-check li::after { content: ''; position: absolute; left: 0.34rem; top: 1.34rem; width: 0.5rem; height: 0.28rem; border-left: 2.5px solid var(--color-gold-300); border-bottom: 2.5px solid var(--color-gold-300); transform: rotate(-45deg); }
+}
+
+
+/* ───────────────────────── Dunkles Erscheinungsbild (Geräte mit aktivem Dunkelmodus) ─────────────────────────
+   Die öffentliche Website hat zusätzlich zum hellen Standard ein eigenes, sauber gestaltetes dunkles Schema (warmes Anthrazit,
+   Elfenbein-Text, Gold-Akzente). Browser behandeln Seiten mit eigener Dunkelmodus-Unterstützung nicht mit ihrer automatischen
+   (oft unleserlichen) Abdunklung. Die Farb-Token werden umgekehrt; ursprünglich dunkle Bereiche (.on-dark, bg-ink-9xx) und
+   goldene Flächen behalten ihre Original-Token. Der Admin-Bereich ist ausgenommen (.site-root gilt nur für die öffentliche Website). */
+@media (prefers-color-scheme: dark) {
+  body:has(.site-root) { background: #171615; color: #f4efe3; }
+  .site-root {
+    --color-white: #211f1d;
+    --color-ivory-50: #1b1a18;
+    --color-ivory-100: #171615;
+    --color-ivory-200: #1f1d1b;
+    --color-ink-950: #f4efe3;
+    --color-ink-900: #e8e2d4;
+    --color-ink-800: #d8d1c1;
+    --color-ink-700: #c4bdad;
+    --color-ink-600: #a8a190;
+    --color-ink-400: #8a8474;
+    --color-ink-300: #4a4843;
+    --color-ink-200: #3a3835;
+    --color-ink-100: #2a2927;
+    --color-gold-50: #2b2410;
+    --color-gold-100: #3b2f10;
+    --color-gold-200: #5a4515;
+    --color-gold-600: #e3b631;
+    --color-gold-700: #e3b631;
+    --color-gold-800: #f2cc60;
+    --color-danger-100: #3a1714;
+    --color-danger-600: #ff8a80;
+    color: #f4efe3;
+  }
+  /* Ursprünglich dunkle bzw. goldene Bereiche behalten die Original-Farben */
+  .site-root :is(.on-dark, [class*='bg-ink-9'], [class*='bg-gold-500'], [class*='bg-gold-400'], [class*='bg-gold-300']) {
+    --color-white: #ffffff;
+    --color-ivory-50: #fdfbf6;
+    --color-ivory-100: #faf7ef;
+    --color-ivory-200: #f3eedf;
+    --color-ink-950: #191919;
+    --color-ink-900: #292929;
+    --color-ink-800: #3a3936;
+    --color-ink-700: #4d4b46;
+    --color-ink-600: #66635d;
+    --color-ink-400: #a19d93;
+    --color-ink-300: #cfc9bb;
+    --color-ink-200: #e4ddcd;
+    --color-ink-100: #efe9da;
+    --color-gold-50: #fdf8e6;
+    --color-gold-100: #faefc4;
+    --color-gold-200: #f6e08f;
+    --color-gold-600: #b87a16;
+    --color-gold-700: #8a5a09;
+    --color-gold-800: #66420a;
+    --color-danger-100: #fde8e6;
+    --color-danger-600: #b42318;
+  }
+  /* Helle Flächen setzen ihre Textfarbe selbst (wichtig für Zellen in einem ursprünglich dunklen Raster) */
+  .site-root :is(.bg-white, .bg-ivory-50, .bg-ivory-100, .bg-ivory-200) { color: var(--color-ink-950); }
+  /* Goldflächen: immer dunkle Schrift */
+  .site-root :where([class*='bg-gold-500'], [class*='bg-gold-400'], [class*='bg-gold-300']) { color: #191919; }
+  .site-root select.input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1.5l6 6 6-6' fill='none' stroke='%23f4efe3' stroke-width='2'/%3E%3C/svg%3E");
+  }
+  .site-root .input::placeholder { color: #8a8474; }
+  .site-root :is(input[type='checkbox'], input[type='radio']) { color-scheme: dark; }
+  .site-root .input:focus { box-shadow: 0 0 0 3px rgb(212 160 23 / 0.55); border-color: #f2cc60; }
+  .site-root ::selection { background: var(--color-gold-500); color: #191919; }
+  /* Outline-Ziffern (Ablauf, So funktioniert's) */
+  .site-root [class*='text-stroke:1.5px_#191919'] { -webkit-text-stroke-color: #f4efe3; }
+  .site-root :is(.on-dark, [class*='bg-ink-9'], [class*='bg-gold-500']) [class*='text-stroke:1.5px_#191919'] { -webkit-text-stroke-color: #191919; }
 }
