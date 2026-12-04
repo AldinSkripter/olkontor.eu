@@ -109,7 +109,7 @@ export function renderEmail(input: RenderInput): { subject: string; html: string
   const legal = [
     c.ownerName ? `Inhaber/in: ${c.ownerName}` : '',
     c.vatId ? `USt-IdNr.: ${c.vatId}` : '',
-    c.registerNumber ? `${c.registerCourt ? c.registerCourt + ' ' : ''}${c.registerNumber}` : '',
+    c.registerCourt || c.registerNumber ? [c.registerCourt, c.registerNumber].filter(Boolean).join(' ') : '',
   ].filter(Boolean);
   const footerLines = [
     `<strong style="color:${BRAND.black};">${esc(c.name)}</strong>`,

@@ -136,7 +136,7 @@ function footer(w: Writer, c: { name: string; street: string; postalCode: string
     c.vatId ? `USt-IdNr.: ${c.vatId}` : '',
     c.taxNumber ? `Steuernummer: ${c.taxNumber}` : '',
     c.smallBusiness ? 'Kleinunternehmer gem. § 19 UStG' : '',
-    c.registerNumber ? `${c.registerCourt ? c.registerCourt + ' ' : ''}${c.registerNumber}` : '',
+    c.registerCourt || c.registerNumber ? [c.registerCourt, c.registerNumber].filter(Boolean).join(' ') : '',
   ].filter(Boolean);
   const colW = CW / 3;
   w.pages.forEach((page, i) => {

@@ -26,3 +26,4 @@ playwright-report/
 AGENTS.md
 .next.prev/
 public/media/
+.fresh.log

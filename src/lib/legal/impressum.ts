@@ -37,9 +37,9 @@ export function buildImpressum(ctx: LegalContext): LegalDoc {
   if (c.email) rows.push({ label: 'E-Mail', value: c.email, href: `mailto:${c.email}` });
   b.push({ kind: 'dl', rows });
 
-  if (c.registerNumber) {
+  if (c.registerCourt || c.registerNumber) {
     h2('register', 'Registereintrag');
-    b.push({ kind: 'p', text: [c.registerCourt ? `Registergericht: ${c.registerCourt}` : '', `Registernummer: ${c.registerNumber}`].filter(Boolean).join('\n') });
+    b.push({ kind: 'p', text: [c.registerCourt ? `Registergericht: ${c.registerCourt}` : '', c.registerNumber ? `Registernummer: ${c.registerNumber}` : ''].filter(Boolean).join('\n') });
   }
   if (c.vatId) {
     h2('umsatzsteuer', 'Umsatzsteuer-ID');
