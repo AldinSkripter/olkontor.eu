@@ -10,9 +10,13 @@ import { hashPassword } from '../src/lib/auth/hash';
 const db = createScriptClient();
 
 function generate(): string {
-  // 18 Zeichen aus Buchstaben/Ziffern + Pflichtzeichen: erfüllt die Passwortregeln (3 Zeichenarten, ≥ 12)
-  const raw = randomBytes(24).toString('base64').replace(/[^A-Za-z0-9]/g, '').slice(0, 18);
-  return `${raw}-Ak7!`;
+  // Ohne verwechselbare Zeichen (0/O, 1/l/I), damit das Passwort auch abgetippt werden kann.
+  // 16 Zeichen in vier Blöcken + Pflichtzeichen: erfüllt die Passwortregeln (≥ 12 Zeichen, mehrere Zeichenarten).
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const bytes = randomBytes(16);
+  const chars = Array.from(bytes, (b) => alphabet[b % alphabet.length]);
+  const blocks = [0, 4, 8, 12].map((i) => chars.slice(i, i + 4).join(''));
+  return `${blocks.join('')}-Ak7!`;
 }
 
 async function main() {
