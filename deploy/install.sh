@@ -45,11 +45,20 @@ grep -q '"name": "oel-kontor"' "$APP_DIR/package.json" || die "$APP_DIR ist nich
 # Domain aus Plesk-Pfad ableiten: /var/www/vhosts/<domain>/...
 if [ -z "$DOMAIN" ] && [[ "$APP_DIR" =~ ^/var/www/vhosts/([^/]+)/ ]]; then DOMAIN="${BASH_REMATCH[1]}"; fi
 HAS_PLESK=0; command -v plesk >/dev/null 2>&1 && HAS_PLESK=1
+# Internationalisierte Domains (z. B. ölkontor.eu): Plesk nutzt im Dateisystem die Punycode-Form (xn--…)
+PLESK_DOMAIN=""
+if [ "$HAS_PLESK" -eq 1 ] && [ -n "$DOMAIN" ]; then
+  UNI="$DOMAIN"
+  if [[ "$DOMAIN" == *xn--* ]] && command -v python3 >/dev/null 2>&1; then UNI="$(python3 -c 'import sys;print(sys.argv[1].encode().decode("idna"))' "$DOMAIN" 2>/dev/null || echo "$DOMAIN")"; fi
+  for cand in "$DOMAIN" "$UNI"; do
+    if plesk bin site --info "$cand" >/dev/null 2>&1; then PLESK_DOMAIN="$cand"; break; fi
+  done
+fi
 [ -n "$DOMAIN" ] || warn "Keine Domain erkannt (--domain=beispiel.de angeben, falls Plesk genutzt wird). SITE_URL kann später im Admin gesetzt werden."
 
 echo "${B}Öl-Kontor – Installation${N}"
 echo "  Projektordner : $APP_DIR"
-echo "  Domain        : ${DOMAIN:-(keine)}"
+echo "  Domain        : ${DOMAIN:-(keine)}${PLESK_DOMAIN:+  (Plesk: $PLESK_DOMAIN)}"
 echo "  Interner Port : $PORT"
 echo "  Plesk         : $([ $HAS_PLESK -eq 1 ] && echo erkannt || echo 'nicht erkannt')"
 
@@ -248,7 +257,7 @@ PROXY_BLOCK='location ^~ / {
     client_max_body_size 12m;
 }'
 SSL_NOTE=""
-if [ "$HAS_PLESK" -eq 1 ] && [ -n "$DOMAIN" ] && plesk bin site --info "$DOMAIN" >/dev/null 2>&1; then
+if [ -n "$PLESK_DOMAIN" ]; then
   CONF_DIR="/var/www/vhosts/system/${DOMAIN}/conf"
   mkdir -p "$CONF_DIR"
   printf '%s\n' "${PROXY_BLOCK//__PORT__/$PORT}" > "$CONF_DIR/vhost_nginx.conf"
@@ -258,8 +267,8 @@ if [ "$HAS_PLESK" -eq 1 ] && [ -n "$DOMAIN" ] && plesk bin site --info "$DOMAIN"
 
   # Let's Encrypt (nur wenn die Domain bereits auf diesen Server zeigt)
   if plesk bin extension --list 2>/dev/null | grep -qi letsencrypt; then
-    if plesk bin extension --exec letsencrypt cli.php -d "$DOMAIN" -d "www.$DOMAIN" -m "$ADMIN_EMAIL" >/dev/null 2>&1 \
-       || plesk bin extension --exec letsencrypt cli.php -d "$DOMAIN" -m "$ADMIN_EMAIL" >/dev/null 2>&1; then
+    if plesk bin extension --exec letsencrypt cli.php -d "$PLESK_DOMAIN" -d "www.$PLESK_DOMAIN" -m "$ADMIN_EMAIL" >/dev/null 2>&1 \
+       || plesk bin extension --exec letsencrypt cli.php -d "$PLESK_DOMAIN" -m "$ADMIN_EMAIL" >/dev/null 2>&1; then
       ok "SSL-Zertifikat (Let's Encrypt) ausgestellt"
       cat >> "$CONF_DIR/vhost_nginx.conf" <<'EOF'
 

@@ -5,6 +5,13 @@ Diese Anleitung geht davon aus: Sie haben in Plesk die Domain angelegt und das *
 ## 1. Code per Plesk-Git holen
 Plesk → Domain → **Git** → Repository hinzufügen → **Pull / Deploy**. Danach liegt das Projekt im Domain-Ordner.
 
+## Beispiel für die Domain ölkontor.eu
+Plesk speichert Umlaut-Domains in Punycode. Der Projektordner ist daher:
+```
+/var/www/vhosts/xn--lkontor-80a.eu/httpdocs
+```
+Befehl: `cd /var/www/vhosts/xn--lkontor-80a.eu/httpdocs && bash deploy/install.sh`
+
 ## 2. Alles automatisch installieren (per SSH, als root)
 ```bash
 sudo -i
