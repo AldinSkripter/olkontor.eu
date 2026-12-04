@@ -18,7 +18,7 @@ Das Skript erledigt ohne Eingaben:
 3. `npm ci`, Migrationen, Stammdaten, Produktions-Build
 4. Administrator (`melisazukic_96@hotmail.com`, zufälliges Passwort → Ausgabe und `/root/oelkontor-zugang.txt`)
 5. systemd-Dienst `oelkontor`, Gesundheitsprüfung
-6. Plesk-nginx → Anwendung, Let's Encrypt, HTTP→HTTPS
+6. Plesk-Anbindung (Apache-Proxy `vhost.conf`/`vhost_ssl.conf` → Anwendung), Let's Encrypt, HTTP→HTTPS
 7. Cronjobs: Backup 03:15, Datenschutz-Bereinigung 03:40 und **automatisches Update alle 2 Minuten**
 
 Optionen: `--domain=…`, `--port=3100`, `--admin-email=…`, `--admin-name="…"`. Das Skript ist wiederholbar; `.env`, Datenbank und Medien bleiben erhalten.
