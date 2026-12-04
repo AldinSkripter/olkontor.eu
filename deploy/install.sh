@@ -289,17 +289,42 @@ plesk_reconfigure() {
   return 1
 }
 step "9/9  Webserver-Anbindung"
-PROXY_BLOCK='location ^~ / {
+# Plesk-Betrieb: nginx (Proxy-Modus) → Apache → Anwendung. Die Weiterleitung auf die Anwendung wird als Apache-Direktive gesetzt
+# (vhost.conf für HTTP, vhost_ssl.conf für HTTPS). Ein eigener nginx-"location /"-Block würde mit Plesk kollidieren (duplicate location).
+NGINX_EXAMPLE='location / {
     proxy_pass http://127.0.0.1:__PORT__;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-Host $host;
     proxy_read_timeout 90s;
     client_max_body_size 12m;
 }'
+write_apache_conf() { # $1 = 1: HTTP→HTTPS-Weiterleitung einschalten
+  local redirect="$1"
+  {
+    echo "# Öl-Kontor – automatisch erzeugt von deploy/install.sh"
+    if [ "$redirect" = "1" ]; then
+      echo 'RewriteEngine On'
+      echo 'RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/'
+      echo 'RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]'
+    fi
+    echo 'ProxyPreserveHost On'
+    echo 'ProxyPass /.well-known/acme-challenge !'
+    echo "ProxyPass / http://127.0.0.1:${PORT}/ retry=0 timeout=90"
+    echo "ProxyPassReverse / http://127.0.0.1:${PORT}/"
+    echo 'RequestHeader set X-Forwarded-Proto "http"'
+  } > "$CONF_DIR/vhost.conf"
+  {
+    echo "# Öl-Kontor – automatisch erzeugt von deploy/install.sh"
+    echo 'ProxyPreserveHost On'
+    echo 'ProxyPass /.well-known/acme-challenge !'
+    echo "ProxyPass / http://127.0.0.1:${PORT}/ retry=0 timeout=90"
+    echo "ProxyPassReverse / http://127.0.0.1:${PORT}/"
+    echo 'RequestHeader set X-Forwarded-Proto "https"'
+  } > "$CONF_DIR/vhost_ssl.conf"
+}
 SSL_NOTE=""
 if [ -n "$PLESK_DOMAIN" ]; then
   CONF_DIR=""
@@ -308,27 +333,25 @@ if [ -n "$PLESK_DOMAIN" ]; then
   done
   [ -n "$CONF_DIR" ] || CONF_DIR="/var/www/vhosts/system/${DOMAIN}/conf"
   mkdir -p "$CONF_DIR"
-  printf '%s\n' "${PROXY_BLOCK//__PORT__/$PORT}" > "$CONF_DIR/vhost_nginx.conf"
+  # Reste früherer Versuche entfernen (nginx-Block würde "duplicate location" verursachen)
+  if [ -f "$CONF_DIR/vhost_nginx.conf" ] && grep -q "proxy_pass http://127.0.0.1" "$CONF_DIR/vhost_nginx.conf"; then rm -f "$CONF_DIR/vhost_nginx.conf"; fi
+  # Plesk-Platzhalterseite stört nicht mehr (ProxyPass hat Vorrang), wird aber beiseite gelegt
+  if [ -f "$APP_DIR/index.html" ] && grep -qi "plesk" "$APP_DIR/index.html"; then mv "$APP_DIR/index.html" "$APP_DIR/index.html.plesk-default"; fi
+  write_apache_conf 0
   plesk_reconfigure || warn "Plesk-Webserver-Konfiguration konnte nicht neu erzeugt werden (Befehl: plesk repair web -y)"
   nginx -t >/dev/null 2>&1 && systemctl reload nginx
-  ok "Plesk-nginx leitet ${DOMAIN} an die Anwendung weiter"
+  ok "Plesk leitet ${DOMAIN_UNI:-$DOMAIN} an die Anwendung weiter"
 
   # Let's Encrypt (nur wenn die Domain bereits auf diesen Server zeigt)
   if plesk bin extension --list 2>/dev/null | grep -qi letsencrypt; then
     if plesk bin extension --exec letsencrypt cli.php -d "$PLESK_DOMAIN" -d "www.$PLESK_DOMAIN" -m "$ADMIN_EMAIL" >/dev/null 2>&1 \
        || plesk bin extension --exec letsencrypt cli.php -d "$PLESK_DOMAIN" -m "$ADMIN_EMAIL" >/dev/null 2>&1; then
-      ok "SSL-Zertifikat (Let's Encrypt) ausgestellt"
-      cat >> "$CONF_DIR/vhost_nginx.conf" <<'EOF'
-
-# HTTP → HTTPS (Let's-Encrypt-Prüfpfad bleibt erreichbar)
-set $ok_redir "$scheme";
-if ($uri ~ ^/\.well-known/acme-challenge/) { set $ok_redir "x"; }
-if ($ok_redir = "http") { return 301 https://$host$request_uri; }
-EOF
+      ok "SSL-Zertifikat (Let's Encrypt) ausgestellt – HTTP wird auf HTTPS umgeleitet"
+      write_apache_conf 1
       plesk_reconfigure || true
       nginx -t >/dev/null 2>&1 && systemctl reload nginx
     else
-      SSL_NOTE="Zertifikat konnte noch nicht ausgestellt werden (DNS zeigt evtl. noch nicht auf diesen Server). In Plesk: Domain → SSL/TLS-Zertifikate → „Let's Encrypt“ ausführen, danach in den Hosting-Einstellungen die HTTP→HTTPS-Weiterleitung aktivieren."
+      SSL_NOTE="Zertifikat konnte noch nicht ausgestellt werden (DNS zeigt evtl. noch nicht auf diesen Server). In Plesk: Domain → SSL/TLS-Zertifikate → „Let's Encrypt“ ausführen, danach das Skript erneut starten (stellt die HTTP→HTTPS-Weiterleitung ein)."
       warn "$SSL_NOTE"
     fi
   else
@@ -336,8 +359,8 @@ EOF
     warn "$SSL_NOTE"
   fi
 else
-  warn "Plesk-Domain nicht gefunden bzw. kein Plesk: nginx-Konfiguration bitte manuell einbinden."
-  echo "  Beispiel (server-Block):"; printf '%s\n' "${PROXY_BLOCK//__PORT__/$PORT}" | sed 's/^/    /'
+  warn "Plesk-Domain nicht gefunden bzw. kein Plesk: Reverse-Proxy bitte manuell einrichten."
+  echo "  Beispiel (nginx, im server-Block):"; printf '%s\n' "${NGINX_EXAMPLE//__PORT__/$PORT}" | sed 's/^/    /'
   SSL_NOTE="Reverse-Proxy auf 127.0.0.1:${PORT} manuell einrichten (siehe oben) und SSL aktivieren."
 fi
 
