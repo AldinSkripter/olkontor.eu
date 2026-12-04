@@ -281,7 +281,9 @@ plesk_reconfigure() {
   local c
   for c in "$PLESK_DOMAIN" "$DOMAIN_UNI" "$DOMAIN_ASCII" "$DOMAIN"; do
     [ -n "$c" ] || continue
+    plesk sbin httpdmng --reconfigure-domain "$c" >/dev/null 2>&1 && return 0
     /usr/local/psa/admin/sbin/httpdmng --reconfigure-domain "$c" >/dev/null 2>&1 && return 0
+    /usr/local/psa/admin/bin/httpdmng --reconfigure-domain "$c" >/dev/null 2>&1 && return 0
   done
   plesk repair web -y >/dev/null 2>&1 && return 0
   return 1
