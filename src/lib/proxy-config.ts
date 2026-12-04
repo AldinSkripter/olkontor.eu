@@ -58,3 +58,30 @@ export async function isValidAdminSession(token: string | undefined): Promise<bo
     }
   });
 }
+
+/** Inhalt der Wartungsseite (Texte aus dem Admin, Kontaktdaten mit Standardwerten). */
+export async function getMaintenanceContent(): Promise<import('./maintenance-html').MaintenanceContent> {
+  const keys = ['maintenance.title', 'maintenance.message', 'maintenance.until', 'company.name', 'company.phone', 'company.phoneHref', 'company.email'];
+  return cached('proxy:maintenance-content', 8_000, async () => {
+    const stored = new Map<string, unknown>();
+    try {
+      for (const r of await db.setting.findMany({ where: { key: { in: keys } } })) stored.set(r.key, r.value);
+    } catch (e) {
+      console.error('[proxy-config]', e instanceof Error ? e.message : e);
+    }
+    const { SETTING_BY_KEY } = await import('./settings-defs');
+    const get = (k: string) => {
+      const v = stored.get(k) ?? SETTING_BY_KEY.get(k)?.default;
+      return typeof v === 'string' ? v.trim() : '';
+    };
+    return {
+      title: get('maintenance.title') || 'Wir sind bald wieder für Sie da',
+      message: get('maintenance.message'),
+      until: get('maintenance.until'),
+      company: get('company.name') || 'Öl-Kontor',
+      phone: get('company.phone') || '+49 160 8140656',
+      phoneHref: get('company.phoneHref') || 'tel:+491608140656',
+      email: get('company.email'),
+    };
+  });
+}

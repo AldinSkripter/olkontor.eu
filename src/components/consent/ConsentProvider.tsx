@@ -135,6 +135,14 @@ export function ConsentProvider({ config: configProp, children }: { config: Cons
 function FloatingCookieButton({ onClick }: { onClick: () => void }) {
   const on = useEnter();
   const [typing, setTyping] = useState(false);
+  // Mobil erst nach dem ersten Bildschirm einblenden, damit Hero und Illustration frei bleiben
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 420);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   useEffect(() => {
     const onIn = (e: FocusEvent) => {
       const t = e.target as HTMLElement | null;
@@ -154,7 +162,7 @@ function FloatingCookieButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label="Cookie-Einstellungen"
       title="Cookie-Einstellungen"
-      className={`on-dark fixed bottom-[4.75rem] left-4 z-40 grid h-10 w-10 place-items-center rounded-full border border-gold-500/70 bg-ink-950 shadow-pop transition duration-500 ease-out hover:scale-105 hover:border-gold-300 motion-reduce:transition-none max-md:bottom-[4.5rem] max-md:left-3 max-md:opacity-80 md:h-11 md:w-11 md:bottom-16 md:left-5 ${typing ? 'max-md:hidden' : ''} ${on ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
+      className={`on-dark fixed bottom-[4.75rem] left-4 z-40 grid h-10 w-10 place-items-center rounded-full border border-gold-500/70 bg-ink-950 shadow-pop transition duration-500 ease-out hover:scale-105 hover:border-gold-300 motion-reduce:transition-none max-md:bottom-[4.5rem] max-md:left-3 max-md:opacity-80 md:h-11 md:w-11 md:bottom-16 md:left-5 ${typing || !scrolled ? 'max-md:hidden' : ''} ${on ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
     >
       <CookieIcon size={26} />
     </button>

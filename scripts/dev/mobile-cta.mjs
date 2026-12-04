@@ -1,0 +1,12 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch();
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+const p = await c.newPage();
+await p.goto('http://localhost:3000/', { waitUntil: 'networkidle' });
+const bar = p.getByRole('link', { name: 'Anrufen', exact: true });
+console.log('oben: Leiste sichtbar =', await bar.isVisible());
+await p.screenshot({ path: '.shots/mobil-oben.png' });
+await p.evaluate(() => window.scrollTo(0, 900)); await p.waitForTimeout(500);
+console.log('nach Scroll: Leiste sichtbar =', await bar.isVisible());
+await p.screenshot({ path: '.shots/mobil-scroll.png' });
+await b.close();

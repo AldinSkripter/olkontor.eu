@@ -10,6 +10,14 @@ import { PhoneLink } from './PhoneLink';
 export function MobileCtaBar({ phoneHref, callLabel, offerLabel }: { phoneHref: string; callLabel: string; offerLabel: string }) {
   const pathname = usePathname();
   const [typing, setTyping] = useState(false);
+  // Die Leiste erscheint erst nach dem ersten Bildschirm: Dort stehen die gleichen Aktionen bereits im Hero (keine doppelten Buttons)
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 420);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const onIn = (e: FocusEvent) => {
@@ -27,7 +35,7 @@ export function MobileCtaBar({ phoneHref, callLabel, offerLabel }: { phoneHref: 
 
   // Auf der Landingpage springt der Button direkt zum Formular
   const offerHref = pathname.startsWith('/altspeiseoel-verkaufen') ? '#anfrage' : '/angebot-anfordern';
-  if (pathname.startsWith('/angebot-anfordern') || pathname.startsWith('/admin') || typing) return null;
+  if (pathname.startsWith('/angebot-anfordern') || pathname.startsWith('/admin') || typing || !scrolled) return null;
   return (
     <div
       className="on-dark fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-px border-t border-gold-500/40 bg-gold-500/30 md:hidden"

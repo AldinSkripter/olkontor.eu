@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getCspFlags, getRedirects, isMaintenanceOn, isValidAdminSession } from '@/lib/proxy-config';
+import { getCspFlags, getMaintenanceContent, getRedirects, isMaintenanceOn, isValidAdminSession } from '@/lib/proxy-config';
+import { buildMaintenanceHtml } from '@/lib/maintenance-html';
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -44,7 +45,7 @@ export async function proxy(req: NextRequest) {
   // Wartungsmodus: Besucher sehen die Wartungsseite (HTTP 503). Ausgenommen: Admin, API, Rechtstexte, statische Dateien
   // sowie angemeldete Administratoren (Sitzung wird gegen die Datenbank geprüft) – diese sehen die echte Website mit Hinweisleiste.
   let maintenance = false;
-  const exempt = /^\/(admin|api|wartung|impressum|datenschutz|media|brand|_next)(\/|$)/.test(pathname) || pathname === '/robots.txt' || pathname === '/manifest.webmanifest';
+  const exempt = /^\/(admin|api|wartung|impressum|datenschutz|media|brand|fonts|_next)(\/|$)/.test(pathname) || pathname === '/robots.txt' || pathname === '/manifest.webmanifest';
   if (!exempt && (await isMaintenanceOn())) {
     const token = req.cookies.get('__Host-ok_session')?.value ?? req.cookies.get('ok_session')?.value;
     maintenance = !(await isValidAdminSession(token));
@@ -60,21 +61,18 @@ export async function proxy(req: NextRequest) {
 
   let res: NextResponse;
   if (maintenance) {
-    // Wartungsseite mit echtem HTTP-Status 503 ausliefern (ein Rewrite würde 200 liefern → schlecht für Suchmaschinen).
-    const port = process.env.PORT;
-    const origin = port && !req.nextUrl.hostname.includes('localhost') ? `http://127.0.0.1:${port}` : req.nextUrl.origin;
-    let html = '';
-    let innerCsp = '';
-    try {
-      const inner = await fetch(new URL('/wartung', origin), { headers: { 'x-ok-maintenance-inner': '1' }, cache: 'no-store' });
-      html = await inner.text();
-      innerCsp = inner.headers.get('content-security-policy') ?? '';
-    } catch {
-      html = '<!doctype html><html lang="de"><meta charset="utf-8"><title>Wartungsarbeiten</title><body style="font-family:sans-serif;background:#191919;color:#faf7ef;padding:3rem"><h1>Wartungsarbeiten</h1><p>Wir sind bald wieder für Sie da.</p></body></html>';
-    }
-    res = new NextResponse(html, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'Retry-After': '1800', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
-    if (innerCsp) res.headers.set('Content-Security-Policy', innerCsp); // passt zum Nonce der eingebetteten Seite
-    else res.headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
+    // Eigenständige Wartungsseite mit echtem HTTP-Status 503 (kein interner Abruf, kein Rewrite → zuverlässig auch hinter Plesk/Apache).
+    const html = buildMaintenanceHtml(await getMaintenanceContent());
+    res = new NextResponse(html, {
+      status: 503,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'Retry-After': '1800',
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      },
+    });
   } else {
     res = NextResponse.next({ request: { headers: requestHeaders } });
     res.headers.set('Content-Security-Policy', csp);
@@ -93,5 +91,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: [{ source: '/((?!_next/static|_next/image|favicon.ico|brand/|media/).*)' }],
+  matcher: [{ source: '/((?!_next/static|_next/image|favicon.ico|brand/|fonts/|media/).*)' }],
 };

@@ -61,8 +61,10 @@ test.describe('Navigation Mobil', () => {
     await expect(page.getByRole('dialog', { name: 'Menü' })).toBeHidden();
   });
 
-  test('untere CTA-Leiste ist sichtbar, auf der Formularseite aber ausgeblendet', async ({ page }) => {
+  test('untere CTA-Leiste erscheint erst nach dem ersten Bildschirm (keine doppelten Buttons) und fehlt auf der Formularseite', async ({ page }) => {
     await page.goto('/');
+    await expect(page.getByRole('link', { name: 'Anrufen', exact: true })).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, 900));
     await expect(page.getByRole('link', { name: 'Anrufen', exact: true })).toBeVisible();
     await page.goto('/angebot-anfordern');
     await expect(page.getByRole('link', { name: 'Anrufen', exact: true })).toHaveCount(0);
