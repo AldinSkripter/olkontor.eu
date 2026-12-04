@@ -26,7 +26,7 @@ Das Skript kann **jederzeit erneut** ausgeführt werden – vorhandene `.env`, D
 ## 3. Danach im Admin (`https://IHRE-DOMAIN/admin`)
 1. Mit den ausgegebenen Zugangsdaten anmelden, **Passwort ändern**, **2FA aktivieren**, Datei `/root/oelkontor-zugang.txt` löschen
 2. Einstellungen → **E-Mail (SMTP)**: Zugangsdaten des Postfachs eintragen und „SMTP testen“
-3. Einstellungen → Rechtliches: Hosting-Anbieter (für die Datenschutzerklärung) und ggf. Handelsregisternummer ergänzen
+3. Einstellungen → Rechtliches: Hosting-Anbieter ist mit IONOS SE vorbelegt (Angaben prüfen); ggf. Handelsregisternummer ergänzen
 4. **Einrichtung**: Checkliste abarbeiten (Einsatzgebiete bestätigen, Fotos hochladen, Konditionen festlegen)
 5. Impressum/Datenschutz juristisch prüfen lassen
 

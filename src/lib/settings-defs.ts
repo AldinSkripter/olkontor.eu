@@ -59,7 +59,7 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: 'legal.documentNote', label: 'Hinweis auf Geschäftsdokumenten (Angebote)', type: 'text', group: 'legal', default: 'Verkauf erfolgt ins Ausland', help: 'Erscheint als „Hinweis“ auf PDF-Angeboten. Leer lassen, wenn nicht benötigt.' },
   { key: 'legal.responsiblePerson', label: 'Verantwortlich für den Inhalt (§ 18 MStV)', type: 'text', group: 'legal', help: 'Falls abweichend vom Inhaber.' },
   { key: 'legal.permits', label: 'Behördliche Zulassungen / Erlaubnisse', type: 'textarea', group: 'legal', help: 'Nur eintragen, wenn tatsächlich vorhanden und bestätigt.' },
-  { key: 'legal.hostingProvider', label: 'Hosting-Anbieter (Datenschutz)', type: 'textarea', group: 'legal', help: 'Name und Anschrift des VPS-/Hosting-Anbieters für die Datenschutzerklärung.' },
+  { key: 'legal.hostingProvider', label: 'Hosting-Anbieter (Datenschutz)', type: 'textarea', group: 'legal', default: 'IONOS SE, Elgendorfer Str. 57, 56410 Montabaur, Deutschland', help: 'Name und Anschrift des VPS-/Hosting-Anbieters für die Datenschutzerklärung.' },
   // Lokal
   { key: 'local.googleBusinessUrl', label: 'Google Business Profile URL', type: 'url', group: 'local' },
   { key: 'local.serviceAreaOnly', label: 'Service Area Business (Adresse nicht öffentlich)', type: 'bool', group: 'local', default: true },
