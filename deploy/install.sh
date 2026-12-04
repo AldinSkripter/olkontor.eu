@@ -276,6 +276,16 @@ chmod 644 /etc/cron.d/oelkontor
 ok "Cronjobs: Backup 03:15 Uhr (14 Sätze), Datenschutz-Bereinigung 03:40 Uhr, automatisches Update alle 2 Minuten nach einem Git-Pull"
 
 # ───── 7. Webserver (Plesk/nginx) und SSL ─────
+# Plesk-Webserverkonfiguration neu erzeugen: Plesk akzeptiert je nach Version nur eine der Schreibweisen (Unicode/Punycode)
+plesk_reconfigure() {
+  local c
+  for c in "$PLESK_DOMAIN" "$DOMAIN_UNI" "$DOMAIN_ASCII" "$DOMAIN"; do
+    [ -n "$c" ] || continue
+    /usr/local/psa/admin/sbin/httpdmng --reconfigure-domain "$c" >/dev/null 2>&1 && return 0
+  done
+  plesk repair web -y >/dev/null 2>&1 && return 0
+  return 1
+}
 step "9/9  Webserver-Anbindung"
 PROXY_BLOCK='location ^~ / {
     proxy_pass http://127.0.0.1:__PORT__;
@@ -297,7 +307,7 @@ if [ -n "$PLESK_DOMAIN" ]; then
   [ -n "$CONF_DIR" ] || CONF_DIR="/var/www/vhosts/system/${DOMAIN}/conf"
   mkdir -p "$CONF_DIR"
   printf '%s\n' "${PROXY_BLOCK//__PORT__/$PORT}" > "$CONF_DIR/vhost_nginx.conf"
-  /usr/local/psa/admin/sbin/httpdmng --reconfigure-domain "$DOMAIN" >/dev/null 2>&1 || plesk repair web -domain "$DOMAIN" >/dev/null 2>&1 || warn "Plesk-Webserver-Konfiguration konnte nicht neu erzeugt werden"
+  plesk_reconfigure || warn "Plesk-Webserver-Konfiguration konnte nicht neu erzeugt werden (Befehl: plesk repair web -y)"
   nginx -t >/dev/null 2>&1 && systemctl reload nginx
   ok "Plesk-nginx leitet ${DOMAIN} an die Anwendung weiter"
 
@@ -313,7 +323,7 @@ set $ok_redir "$scheme";
 if ($uri ~ ^/\.well-known/acme-challenge/) { set $ok_redir "x"; }
 if ($ok_redir = "http") { return 301 https://$host$request_uri; }
 EOF
-      /usr/local/psa/admin/sbin/httpdmng --reconfigure-domain "$DOMAIN" >/dev/null 2>&1 || true
+      plesk_reconfigure || true
       nginx -t >/dev/null 2>&1 && systemctl reload nginx
     else
       SSL_NOTE="Zertifikat konnte noch nicht ausgestellt werden (DNS zeigt evtl. noch nicht auf diesen Server). In Plesk: Domain → SSL/TLS-Zertifikate → „Let's Encrypt“ ausführen, danach in den Hosting-Einstellungen die HTTP→HTTPS-Weiterleitung aktivieren."
