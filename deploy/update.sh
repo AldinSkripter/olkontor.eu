@@ -15,6 +15,9 @@ trap 'echo "[update] FEHLER in Zeile $LINENO – laufende Version bleibt aktiv."
 
 [ -f .env ] || { echo "[update] .env fehlt – zuerst deploy/install.sh ausführen." >&2; exit 1; }
 set -a; . ./.env; set +a
+# WICHTIG: NODE_ENV=production aus der .env würde `npm ci` die Entwicklungspakete (tsx, prisma, typescript, tailwind) überspringen lassen,
+# die für Migration, Seed und Build nötig sind. Next.js setzt für den Build selbst production.
+unset NODE_ENV
 export NEXT_TELEMETRY_DISABLED=1
 export npm_config_cache="${APP_DIR}/.npm-cache"
 
@@ -26,7 +29,7 @@ fi
 
 # 2. Abhängigkeiten
 log "npm ci …"
-npm ci --no-audit --no-fund
+npm ci --include=dev --no-audit --no-fund
 
 # 3. Migrationen und Stammdaten (nur Neues, vorhandene Daten bleiben)
 log "Migrationen …"

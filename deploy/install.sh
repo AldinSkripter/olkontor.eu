@@ -165,7 +165,7 @@ chmod 700 /var/backups/oelkontor
 # ───── 4. Abhängigkeiten, Migrationen, Build ─────
 step "4/9  Abhängigkeiten installieren (npm ci) – dauert einige Minuten"
 cd "$APP_DIR"
-as_app npm ci --no-audit --no-fund
+as_app npm ci --include=dev --no-audit --no-fund
 ok "Abhängigkeiten installiert"
 
 step "5/9  Datenbank-Migrationen und Stammdaten"
