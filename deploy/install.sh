@@ -74,12 +74,12 @@ if [ "$APP_USER" = "root" ]; then
 fi
 APP_GROUP="$(id -gn "$APP_USER")"
 ok "Anwendung läuft als Benutzer: $APP_USER"
-as_app() { runuser -u "$APP_USER" -- env HOME="$APP_DIR/.home" PATH="$PATH" npm_config_cache="$APP_DIR/.npm-cache" NEXT_TELEMETRY_DISABLED=1 "$@"; }
+as_app() { runuser -u "$APP_USER" -- env HOME="$APP_DIR/.home" PATH="$APP_PATH" npm_config_cache="$APP_DIR/.npm-cache" NEXT_TELEMETRY_DISABLED=1 "$@"; }
 mkdir -p "$APP_DIR/.home" "$APP_DIR/.npm-cache"; chown -R "$APP_USER":"$APP_GROUP" "$APP_DIR/.home" "$APP_DIR/.npm-cache"
 
 # ───── 1. Systempakete & Swap ─────
 step "1/9  Systempakete"
-export DEBIAN_FRONTEND=noninteractive
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a NEEDRESTART_SUSPEND=1
 apt-get update -y >/dev/null
 apt-get install -y curl ca-certificates gnupg openssl git build-essential postgresql postgresql-contrib >/dev/null
 ok "Basispakete und PostgreSQL vorhanden"
@@ -93,17 +93,32 @@ fi
 
 # ───── 2. Node.js ─────
 step "2/9  Node.js"
-need_node=1
-if command -v node >/dev/null 2>&1; then
-  ver="$(node -v | sed 's/^v//')"; major="${ver%%.*}"; minor="$(echo "$ver" | cut -d. -f2)"
-  if [ "$major" -gt 20 ] || { [ "$major" -eq 20 ] && [ "$minor" -ge 9 ]; }; then need_node=0; fi
-fi
-if [ "$need_node" -eq 1 ]; then
+# Der Dienst läuft als eigener Benutzer ($APP_USER). Ein Node aus /root/.nvm o. ä. ist für ihn NICHT ausführbar –
+# deshalb wird nur ein systemweit nutzbares Node (Version >= 20.9, mit npm) akzeptiert, sonst Node ${NODE_MAJOR} per apt installiert.
+node_ok() { # $1 = Pfad zu node
+  local n="$1" d v maj min
+  [ -x "$n" ] || return 1
+  d="$(dirname "$n")"
+  runuser -u "$APP_USER" -- "$n" -v >/dev/null 2>&1 || return 1
+  runuser -u "$APP_USER" -- env PATH="$d:/usr/bin:/bin" "$d/npm" -v >/dev/null 2>&1 || return 1
+  v="$(runuser -u "$APP_USER" -- "$n" -v | sed 's/^v//')"; maj="${v%%.*}"; min="$(echo "$v" | cut -d. -f2)"
+  [ "$maj" -gt 20 ] || { [ "$maj" -eq 20 ] && [ "$min" -ge 9 ]; }
+}
+NODE_BIN=""
+for cand in /usr/bin/node /usr/local/bin/node /opt/plesk/node/22/bin/node /opt/plesk/node/20/bin/node; do
+  if node_ok "$cand"; then NODE_BIN="$cand"; break; fi
+done
+if [ -z "$NODE_BIN" ]; then
+  warn "Kein für den Benutzer '$APP_USER' nutzbares Node.js gefunden (z. B. nur nvm unter /root) – installiere Node ${NODE_MAJOR} systemweit"
   curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash - >/dev/null
   apt-get install -y nodejs >/dev/null
+  node_ok /usr/bin/node || die "Node.js konnte nicht systemweit installiert werden."
+  NODE_BIN="/usr/bin/node"
 fi
-NODE_BIN="$(command -v node)"
-ok "Node.js $(node -v) ($NODE_BIN), npm $(npm -v)"
+NODE_DIR="$(dirname "$NODE_BIN")"
+# Eigener, sauberer PATH für alle Befehle des Anwendungsbenutzers (nicht der PATH von root mit nvm)
+APP_PATH="$NODE_DIR:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+ok "Node.js $("$NODE_BIN" -v) ($NODE_BIN), npm $(PATH="$APP_PATH" "$NODE_DIR/npm" -v)"
 
 # ───── 3. Datenbank & .env ─────
 step "3/9  Datenbank und Konfiguration (.env)"
