@@ -42,15 +42,18 @@ done
 [ -f "$APP_DIR/package.json" ] || die "package.json nicht gefunden in $APP_DIR – Skript muss im Projektordner (deploy/install.sh) liegen."
 grep -q '"name": "oel-kontor"' "$APP_DIR/package.json" || die "$APP_DIR ist nicht das Öl-Kontor-Projekt."
 
-# Domain aus Plesk-Pfad ableiten: /var/www/vhosts/<domain>/...
+# Domain aus dem Plesk-Pfad ableiten: /var/www/vhosts/<domain>/…  (funktioniert auch bei Umlaut-Domains wie ölkontor.eu)
 if [ -z "$DOMAIN" ] && [[ "$APP_DIR" =~ ^/var/www/vhosts/([^/]+)/ ]]; then DOMAIN="${BASH_REMATCH[1]}"; fi
 HAS_PLESK=0; command -v plesk >/dev/null 2>&1 && HAS_PLESK=1
-# Internationalisierte Domains (z. B. ölkontor.eu): Plesk nutzt im Dateisystem die Punycode-Form (xn--…)
+# Unicode- und Punycode-Schreibweise bestimmen (SITE_URL und Zertifikat brauchen teils die eine, Plesk teils die andere)
+DOMAIN_UNI="$DOMAIN"; DOMAIN_ASCII="$DOMAIN"
+if [ -n "$DOMAIN" ] && command -v python3 >/dev/null 2>&1; then
+  DOMAIN_UNI="$(python3 -c 'import sys;print(sys.argv[1].encode("ascii").decode("idna"))' "$DOMAIN" 2>/dev/null || echo "$DOMAIN")"
+  DOMAIN_ASCII="$(python3 -c 'import sys;print(sys.argv[1].encode("idna").decode("ascii"))' "$DOMAIN_UNI" 2>/dev/null || echo "$DOMAIN")"
+fi
 PLESK_DOMAIN=""
 if [ "$HAS_PLESK" -eq 1 ] && [ -n "$DOMAIN" ]; then
-  UNI="$DOMAIN"
-  if [[ "$DOMAIN" == *xn--* ]] && command -v python3 >/dev/null 2>&1; then UNI="$(python3 -c 'import sys;print(sys.argv[1].encode().decode("idna"))' "$DOMAIN" 2>/dev/null || echo "$DOMAIN")"; fi
-  for cand in "$DOMAIN" "$UNI"; do
+  for cand in "$DOMAIN" "$DOMAIN_UNI" "$DOMAIN_ASCII"; do
     if plesk bin site --info "$cand" >/dev/null 2>&1; then PLESK_DOMAIN="$cand"; break; fi
   done
 fi
@@ -58,7 +61,7 @@ fi
 
 echo "${B}Öl-Kontor – Installation${N}"
 echo "  Projektordner : $APP_DIR"
-echo "  Domain        : ${DOMAIN:-(keine)}${PLESK_DOMAIN:+  (Plesk: $PLESK_DOMAIN)}"
+echo "  Domain        : ${DOMAIN_UNI:-(keine)}${DOMAIN_ASCII:+  [$DOMAIN_ASCII]}${PLESK_DOMAIN:+  (in Plesk: $PLESK_DOMAIN)}"
 echo "  Interner Port : $PORT"
 echo "  Plesk         : $([ $HAS_PLESK -eq 1 ] && echo erkannt || echo 'nicht erkannt')"
 
@@ -120,7 +123,7 @@ else
     sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${DB_NAME}\" OWNER \"${DB_USER}\" TEMPLATE template0 ENCODING 'UTF8'" >/dev/null
   fi
   ok "PostgreSQL-Datenbank '${DB_NAME}' (UTF8) und Benutzer '${DB_USER}' bereit"
-  SITE_URL=""; [ -n "$DOMAIN" ] && SITE_URL="https://${DOMAIN}"
+  SITE_URL=""; [ -n "$DOMAIN" ] && SITE_URL="https://${DOMAIN_ASCII}"
   mkdir -p /var/backups/oelkontor "$APP_DIR/storage/media"
   umask 077
   cat > "$ENV_FILE" <<EOF
@@ -158,6 +161,7 @@ ok "Schema migriert, Standard-Stammdaten vorhanden"
 step "6/9  Produktions-Build – dauert einige Minuten"
 as_app npm run build
 ok "Build erfolgreich"
+touch "$APP_DIR/.last-deploy"; chown "$APP_USER":"$APP_GROUP" "$APP_DIR/.last-deploy"
 
 # ───── 5. Administrator ─────
 step "7/9  Administrator"
@@ -169,7 +173,7 @@ if [ "${USERS:-0}" -eq 0 ]; then
   umask 077
   {
     echo "Öl-Kontor – Administrator-Zugang (erzeugt $(date -Is))"
-    echo "Adresse : https://${DOMAIN:-<Ihre-Domain>}/admin"
+    echo "Adresse : https://${DOMAIN_UNI:-<Ihre-Domain>}/admin"
     echo "E-Mail  : $ADMIN_EMAIL"
     echo "Passwort: $ADMIN_PASSWORD"
     echo "Bitte nach der ersten Anmeldung das Passwort ändern, 2FA aktivieren und diese Datei löschen."
@@ -240,8 +244,21 @@ PATH=$(dirname "$NODE_BIN"):/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/s
 15 3 * * * ${APP_USER} cd ${APP_DIR} && npm run --silent backup -- --keep=14 >> /var/log/oelkontor-backup.log 2>&1
 40 3 * * * root curl -fsS -X POST -H "Authorization: Bearer ${CRON_TOKEN}" http://127.0.0.1:${PORT}/api/cron/cleanup >> /var/log/oelkontor-cleanup.log 2>&1
 EOF
+cat >> /etc/cron.d/oelkontor <<EOF
+# Automatische Updates: erkennt neue Dateien nach „Pull“ im Plesk-Git und baut/startet neu (ohne Plesk-Einstellung)
+*/2 * * * * root /bin/bash ${APP_DIR}/deploy/auto-update.sh >> /var/log/oelkontor-update.log 2>&1
+EOF
+cat > /etc/logrotate.d/oelkontor <<EOF
+/var/log/oelkontor-*.log {
+  weekly
+  rotate 8
+  compress
+  missingok
+  notifempty
+}
+EOF
 chmod 644 /etc/cron.d/oelkontor
-ok "Cronjobs: Backup 03:15 Uhr (14 Sätze), Datenschutz-Bereinigung 03:40 Uhr"
+ok "Cronjobs: Backup 03:15 Uhr (14 Sätze), Datenschutz-Bereinigung 03:40 Uhr, automatisches Update alle 2 Minuten nach einem Git-Pull"
 
 # ───── 7. Webserver (Plesk/nginx) und SSL ─────
 step "9/9  Webserver-Anbindung"
@@ -258,7 +275,11 @@ PROXY_BLOCK='location ^~ / {
 }'
 SSL_NOTE=""
 if [ -n "$PLESK_DOMAIN" ]; then
-  CONF_DIR="/var/www/vhosts/system/${DOMAIN}/conf"
+  CONF_DIR=""
+  for cand in "$DOMAIN" "$DOMAIN_UNI" "$DOMAIN_ASCII" "$PLESK_DOMAIN"; do
+    [ -d "/var/www/vhosts/system/$cand/conf" ] && { CONF_DIR="/var/www/vhosts/system/$cand/conf"; break; }
+  done
+  [ -n "$CONF_DIR" ] || CONF_DIR="/var/www/vhosts/system/${DOMAIN}/conf"
   mkdir -p "$CONF_DIR"
   printf '%s\n' "${PROXY_BLOCK//__PORT__/$PORT}" > "$CONF_DIR/vhost_nginx.conf"
   /usr/local/psa/admin/sbin/httpdmng --reconfigure-domain "$DOMAIN" >/dev/null 2>&1 || plesk repair web -domain "$DOMAIN" >/dev/null 2>&1 || warn "Plesk-Webserver-Konfiguration konnte nicht neu erzeugt werden"
@@ -298,8 +319,8 @@ echo
 echo "${B}${G}════════════════════════════════════════════════════════════${N}"
 echo "${B}  Installation abgeschlossen${N}"
 echo "${B}${G}════════════════════════════════════════════════════════════${N}"
-echo "  Website : https://${DOMAIN:-<Ihre-Domain>}"
-echo "  Admin   : https://${DOMAIN:-<Ihre-Domain>}/admin"
+echo "  Website : https://${DOMAIN_UNI:-<Ihre-Domain>}"
+echo "  Admin   : https://${DOMAIN_UNI:-<Ihre-Domain>}/admin"
 if [ "${NEW_ADMIN:-0}" -eq 1 ]; then
   echo "  Login   : $ADMIN_EMAIL"
   echo "  Passwort: ${B}$ADMIN_PASSWORD${N}   (gespeichert in $CRED_FILE)"
@@ -313,5 +334,6 @@ echo "   4. Einrichtung: Checkliste abarbeiten (Einsatzgebiete bestätigen, Foto
 [ -n "$SSL_NOTE" ] && echo "   ! $SSL_NOTE"
 echo
 echo "  Betrieb:  systemctl status oelkontor   |   journalctl -u oelkontor -f"
-echo "  Updates:  bash ${APP_DIR}/deploy/update.sh   (oder Plesk-Git „Bereitstellungsaktion“)"
+echo "  Updates:  automatisch – nach „Pull / Deploy“ in Plesk-Git baut sich die Website innerhalb weniger Minuten selbst neu"
+echo "            (Protokoll: tail -f /var/log/oelkontor-update.log; manuell: bash ${APP_DIR}/deploy/update.sh)"
 echo
