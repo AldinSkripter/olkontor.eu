@@ -20,7 +20,7 @@ export async function SiteFooter() {
   const cityLine = [company.postalCode, company.city].filter(Boolean).join(' ');
 
   return (
-    <footer className="on-dark bg-ink-950 pb-20 text-ivory-100 md:pb-0">
+    <footer className="on-dark bg-ink-950 pb-32 text-ivory-100 md:pb-0">
       <div className="h-1 bg-gold-500" aria-hidden="true" />
       <div className="container-site grid gap-12 py-14 lg:grid-cols-12 lg:py-20">
         <div className="lg:col-span-4">
@@ -109,10 +109,18 @@ export async function SiteFooter() {
 
       <div className="border-t border-white/10">
         <div className="container-site flex flex-col gap-3 py-6 text-sm text-ink-400 md:flex-row md:items-center md:justify-between">
-          <p>
-            © {year} {company.name}
-            {company.tagline ? ` · ${company.tagline}` : ''}
-          </p>
+          <div className="space-y-1">
+            <p>
+              © {year} {company.name}
+              {company.tagline ? ` · ${company.tagline}` : ''}
+            </p>
+            <p>
+              Website erstellt von{' '}
+              <a href="https://jdaxis.de" target="_blank" rel="noopener" className="font-semibold text-ink-200 underline decoration-gold-500 decoration-2 underline-offset-4 hover:text-gold-300">
+                JDAxis
+              </a>
+            </p>
+          </div>
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
             <li>
               <Link href="/impressum" className="hover:text-gold-300">
