@@ -1,55 +1,48 @@
-# Installation auf dem VPS (Ubuntu + Plesk) – ein Befehl
+# Installation auf dem VPS (Ubuntu + Plesk) – ein Befehl, danach vollautomatisch
 
-Diese Anleitung geht davon aus: Sie haben in Plesk die Domain angelegt und das **Git-Add-on** so eingerichtet, dass es dieses Repository in den Ordner der Domain zieht (z. B. `/var/www/vhosts/IHRE-DOMAIN/httpdocs`).
+Voraussetzung: In Plesk ist die Domain angelegt und das **Git-Add-on** zieht dieses Repository in den Ordner der Domain (`httpdocs`). Der Projektordner liegt unter `/var/www/vhosts/<Domain-Ordner>/httpdocs` (Plesk benennt den Ordner je nach Version `ölkontor.eu` oder `xn--lkontor-80a.eu`).
 
-## 1. Code per Plesk-Git holen
-Plesk → Domain → **Git** → Repository hinzufügen → **Pull / Deploy**. Danach liegt das Projekt im Domain-Ordner.
+## 1. Code holen
+Plesk → Domain → **Git** → **Pull / Deploy**.
 
-## Beispiel für die Domain ölkontor.eu
-Plesk speichert Umlaut-Domains in Punycode. Der Projektordner ist daher:
-```
-/var/www/vhosts/xn--lkontor-80a.eu/httpdocs
-```
-Befehl: `cd /var/www/vhosts/xn--lkontor-80a.eu/httpdocs && bash deploy/install.sh`
-
-## 2. Alles automatisch installieren (per SSH, als root)
+## 2. Installation (SSH, als root) – findet den Projektordner selbst
 ```bash
-sudo -i
-cd /var/www/vhosts/IHRE-DOMAIN/httpdocs && bash deploy/install.sh
+f=$(find /var/www/vhosts -maxdepth 5 -type f -path '*/deploy/install.sh' 2>/dev/null | head -1); if [ -z "$f" ]; then echo "install.sh nicht gefunden - erst in Plesk: Domains > Git > Pull / Deploy"; else echo "Gefunden: $f"; bash "$f"; fi
 ```
-Das Skript erledigt ohne weitere Eingaben:
+(Wer den Pfad kennt: `cd /var/www/vhosts/ölkontor.eu/httpdocs && bash deploy/install.sh`.)
 
-1. Systempakete, PostgreSQL und Node.js 22 installieren (bei wenig RAM zusätzlich 2 GB Swap)
-2. Datenbank und Datenbankbenutzer anlegen, `.env` mit zufälligen Schlüsseln erzeugen (Rechte 600)
-3. `npm ci`, Datenbank-Migrationen, Standard-Stammdaten, Produktions-Build
-4. Administrator anlegen (E-Mail `melisazukic_96@hotmail.com`, zufälliges Passwort, wird am Ende angezeigt und in `/root/oelkontor-zugang.txt` gespeichert)
-5. systemd-Dienst `oelkontor` einrichten und starten, Gesundheitsprüfung
-6. Plesk-nginx so konfigurieren, dass die Domain auf die Anwendung zeigt; Let's-Encrypt-Zertifikat anfordern und HTTP→HTTPS umleiten (sofern die Domain schon auf den Server zeigt)
-7. Cronjobs: tägliches Backup (03:15), Datenschutz-Bereinigung (03:40)
+Das Skript erledigt ohne Eingaben:
 
-Optionen (alle optional): `--domain=beispiel.de`, `--port=3100`, `--admin-email=…`, `--admin-name="…"`.
-Das Skript kann **jederzeit erneut** ausgeführt werden – vorhandene `.env`, Datenbank und Medien bleiben unverändert.
+1. Systempakete, PostgreSQL, Node.js 22 (bei wenig RAM zusätzlich 2 GB Swap)
+2. Datenbank + Benutzer, `.env` mit zufälligen Schlüsseln (Rechte 600), `SITE_URL` in Punycode
+3. `npm ci`, Migrationen, Stammdaten, Produktions-Build
+4. Administrator (`melisazukic_96@hotmail.com`, zufälliges Passwort → Ausgabe und `/root/oelkontor-zugang.txt`)
+5. systemd-Dienst `oelkontor`, Gesundheitsprüfung
+6. Plesk-nginx → Anwendung, Let's Encrypt, HTTP→HTTPS
+7. Cronjobs: Backup 03:15, Datenschutz-Bereinigung 03:40 und **automatisches Update alle 2 Minuten**
 
-## 3. Danach im Admin (`https://IHRE-DOMAIN/admin`)
-1. Mit den ausgegebenen Zugangsdaten anmelden, **Passwort ändern**, **2FA aktivieren**, Datei `/root/oelkontor-zugang.txt` löschen
-2. Einstellungen → **E-Mail (SMTP)**: Zugangsdaten des Postfachs eintragen und „SMTP testen“
-3. Einstellungen → Rechtliches: Hosting-Anbieter ist mit IONOS SE vorbelegt (Angaben prüfen); ggf. Handelsregisternummer ergänzen
-4. **Einrichtung**: Checkliste abarbeiten (Einsatzgebiete bestätigen, Fotos hochladen, Konditionen festlegen)
-5. Impressum/Datenschutz juristisch prüfen lassen
+Optionen: `--domain=…`, `--port=3100`, `--admin-email=…`, `--admin-name="…"`. Das Skript ist wiederholbar; `.env`, Datenbank und Medien bleiben erhalten.
 
-## 4. Updates
-Plesk → Git → **Zusätzliche Bereitstellungsaktionen** (nach dem Pull ausführen):
+## 3. Updates – nichts einzurichten
+Nach jeder Änderung im Repository genügt in Plesk **Git → Pull / Deploy**. Innerhalb weniger Minuten erkennt der Server die neuen Dateien, sichert die Datenbank, installiert, migriert, baut neu und startet den Dienst. Schlägt der Build fehl, bleibt die laufende Version aktiv.
+
 ```bash
-bash deploy/update.sh
+tail -f /var/log/oelkontor-update.log      # Update-Protokoll
+bash <Projektordner>/deploy/update.sh      # sofort manuell aktualisieren
 ```
-Das Update sichert die Datenbank, installiert Abhängigkeiten, migriert, baut neu und startet den Dienst. Schlägt der Build fehl, bleibt die laufende Version aktiv.
-Manuell: `cd /var/www/vhosts/IHRE-DOMAIN/httpdocs && bash deploy/update.sh`
+Vorübergehend sperren: Admin → **Wartungsmodus**.
+
+## 4. Danach im Admin (`https://ölkontor.eu/admin`)
+1. Passwort ändern, **2FA aktivieren**, `/root/oelkontor-zugang.txt` löschen
+2. Einstellungen → **E-Mail (SMTP)**: Zugangsdaten eintragen, „SMTP testen“
+3. Einstellungen → Rechtliches: Hosting (IONOS vorbelegt) prüfen, Registernummer ergänzen
+4. **Einrichtung**: Checkliste abarbeiten
+5. Impressum/Datenschutz juristisch prüfen lassen (siehe `docs/RECHTLICHE-PRUEFUNG.md`)
 
 ## Betrieb
 ```bash
-systemctl status oelkontor        # Status
-journalctl -u oelkontor -f        # Live-Log
-systemctl restart oelkontor       # Neustart
+systemctl status oelkontor
+journalctl -u oelkontor -f
+systemctl restart oelkontor
 ```
-Wartungsarbeiten: Admin → **Wartungsmodus** schaltet eine professionelle Wartungsseite für Besucher ein.
 Weitere Details: `docs/DEPLOYMENT-PLESK.md`, `docs/TROUBLESHOOTING.md`, `docs/BACKUP-RESTORE.md`.
