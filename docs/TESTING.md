@@ -77,7 +77,7 @@ Letzter vollständiger Lauf: 04.12.2026, Windows 11, Node 24, PostgreSQL 19 (ein
 | Lighthouse Startseite **Desktop** | Performance 100 · Accessibility 100 · Best Practices 100 · SEO 100 |
 | Lighthouse Startseite **Mobil** (simulierte Drosselung) | Performance **94** (LCP 3,0 s, CLS 0, TBT 70 ms) · Accessibility 100 · Best Practices 100 · SEO 100 |
 | Backup/Restore-Probe | bestanden (27 Tabellen, alle Zeilenzahlen und Medien stimmen mit dem Manifest überein) |
-| Wartungsmodus | 503 + Retry-After für Besucher, Impressum/Admin erreichbar, angemeldete Admins sehen die Website, Formular-API pausiert |
+| Wartungsmodus (`scripts/dev/maint-full.mjs`, über die echte Admin-Oberfläche) | 20 Seiten inkl. 404 liefern 503 mit Wartungsseite, gefälschte Sitzungs-Cookies helfen nicht, Formular-APIs 503; Impressum, Datenschutz und Admin-Login bleiben erreichbar; angemeldete Admins sehen die echte Website; nach dem Ausschalten wieder 200 |
 | Admin-Funktionstests (CRM, Abholungen/Angebote inkl. PDF, CMS/Medien, Einstellungen/SMTP, 2FA, Bereinigung) | durchgespielt im Browser (1440 und 390 px) |
 
 **Nicht getestet (erfordert Zielumgebung):** Lauf unter Ubuntu mit Plesk/nginx (`deploy/install.sh`), echter SMTP-Versand an externe Postfächer, Let's-Encrypt-Ausstellung, geordnetes Herunterfahren per SIGTERM. Siehe `docs/PRE-LAUNCH-CHECKLIST.md`.

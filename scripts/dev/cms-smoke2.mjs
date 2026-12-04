@@ -62,7 +62,6 @@ await page.getByRole('alert').filter({ hasText: 'bestätigtes' }).first().waitFo
 check('Landingpage ohne Bestätigung abgelehnt', true);
 await form.getByLabel(/Vom Inhaber bestätigt/).check();
 const body = form.getByLabel('Haupttext');
-const oldBody = await body.inputValue();
 await body.fill('Zu kurz.');
 await form.getByLabel('Einleitung').fill('Kurz.');
 await form.getByRole('button', { name: 'Speichern' }).click();
