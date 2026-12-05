@@ -23,7 +23,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   ]);
   return (
     <ConsentRoot>
-      <div className="site-root">
       <a href="#inhalt" className="skip-link">
         Zum Inhalt springen
       </a>
@@ -47,7 +46,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SiteFooter />
       <MobileCtaBar phoneHref={company.phoneHref} callLabel={nav.mobileCall} offerLabel={nav.mobileOffer} />
       <JsonLd data={organizationLd(company, base, areas.map((a) => a.name))} />
-      </div>
     </ConsentRoot>
   );
 }

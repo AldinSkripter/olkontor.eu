@@ -158,23 +158,3 @@ test.describe('SEO-Grundlagen', () => {
     }
   });
 });
-
-test.describe('Dunkelmodus des Geräts (eigenes dunkles Schema, keine erzwungene Abdunklung)', () => {
-  test.use({ colorScheme: 'dark', viewport: { width: 390, height: 844 } });
-  for (const path of ['/', '/altspeiseoel-ankauf', '/pflanzliche-fette', '/imbisse', '/angebot-anfordern', '/kontakt', '/faq', '/impressum']) {
-    test(`${path}: ausreichender Kontrast`, async ({ page }) => {
-      await page.goto(path, { waitUntil: 'networkidle' });
-      await page.addStyleTag({ content: '.reveal{opacity:1!important;transform:none!important;transition:none!important}' });
-      const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
-      const summary = results.violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${n.any[0]?.message ?? ''}`));
-      expect(summary, summary.join('\n')).toEqual([]);
-    });
-  }
-
-  test('Seite ist im Dunkelmodus dunkel gestaltet und überläuft nicht', async ({ page }) => {
-    await page.goto('/leistungen');
-    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bg).toBe('rgb(23, 22, 21)');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  });
-});

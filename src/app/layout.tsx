@@ -22,10 +22,9 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: '#191919',
-  // Die Website ist bewusst hell gestaltet (Anthrazit/Elfenbein/Gold). Sie meldet aber „light dark“: Browser mit erzwungenem Dunkelmodus
-  // (Chrome Auto-Dark, Samsung Internet, MIUI u. a.) fassen Seiten, die den Dunkelmodus selbst behandeln, nicht an – das Aussehen bleibt unverändert.
-  // Die Seite erzwingt per CSS (siehe globals.css) in jedem Fall das helle Schema.
-  colorScheme: 'light dark',
+  // Die Website ist bewusst nur im hellen/anthrazitfarbenen Markenschema gestaltet: verhindert, dass der erzwungene
+  // Dunkelmodus von Browsern (Chrome Auto-Dark, Samsung Internet) Farben, Logo und Illustrationen verfälscht.
+  colorScheme: 'only light',
 };
 
 export async function generateMetadata(): Promise<Metadata> {
