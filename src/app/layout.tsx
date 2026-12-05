@@ -49,6 +49,8 @@ export async function generateMetadata(): Promise<Metadata> {
         },
     manifest: '/manifest.webmanifest',
     formatDetection: { telephone: false },
+    // Browser-Erweiterungen (z. B. Dark Reader) sollen die helle Markengestaltung nicht umfärben
+    other: { 'darkreader-lock': 'true', 'supported-color-schemes': 'light' },
     verification,
   };
 }
