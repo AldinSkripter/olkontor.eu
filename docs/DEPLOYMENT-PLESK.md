@@ -139,7 +139,7 @@ Das Skript fragt E-Mail, Name und Passwort (verdeckt) ab. Es gibt **kein Standar
 npm run build
 ```
 
-Erzeugt `.next/` (inkl. `prisma generate`). Der Build benötigt keine laufende Datenbank. Dauer: wenige Minuten, Arbeitsspeicher ≥ 1 GB frei (bei kleinen VPS ggf. Swap anlegen, siehe Fehlerbehebung).
+Erzeugt `.next/` (inkl. `prisma generate`). Für den Produktions-Build mit Webpack muss die Datenbank erreichbar und migriert sein. Dauer: wenige Minuten, Arbeitsspeicher ≥ 1 GB frei (bei kleinen VPS ggf. Swap anlegen, siehe Fehlerbehebung).
 
 ## 10. Node.js-App in Plesk konfigurieren
 

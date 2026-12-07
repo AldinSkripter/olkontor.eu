@@ -10,7 +10,7 @@ Dieses Dokument beschreibt die vorhandenen Tests und wie man sie ausführt. Die 
 | Unit-Tests | Vitest | `tests/unit/` | – (reine Logik) |
 | Integrationstests | Vitest | `tests/integration/` | PostgreSQL-Datenbank (`DATABASE_URL`), migriert |
 | End-to-End | Playwright (Chromium) | `tests/e2e/` | laufender Server (`E2E_BASE_URL`, Standard `http://localhost:3000`), Datenbank, Test-Administrator |
-| Produktions-Build | `next build` | – | Datenbank für `prisma generate` nicht nötig; Build prüft zusätzlich Typen |
+| Produktions-Build | `npm run build` | – | Webpack prüft zusätzlich Typen. Für Metadaten beim Rendern muss die konfigurierte Datenbank erreichbar und migriert sein. |
 
 Die Unit-Tests decken u. a. ab: Validierung der Formulare, Herkunftsklassifikation (UTM/Referrer), CMS-Inhaltslogik und Entwurf/Veröffentlichung, Medien-Dateierkennung, Weiterleitungen, Sitemap/Einsatzgebiete-Inhalte, Consent-Logik, rechtliche Textgeneratoren (Impressum/Datenschutz), E-Mail-Rendering (inkl. Injektionsschutz), CSV-Import/-Export, Dashboard-Berechnungen, Abholungs-/Angebotslogik, Angebots-PDF, Sicherheitsbausteine (Passwortregeln, Verschlüsselung, Rate-Limit-Hilfen).
 

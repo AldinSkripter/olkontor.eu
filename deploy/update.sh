@@ -18,6 +18,7 @@ set -a; . ./.env; set +a
 # WICHTIG: NODE_ENV=production aus der .env würde `npm ci` die Entwicklungspakete (tsx, prisma, typescript, tailwind) überspringen lassen,
 # die für Migration, Seed und Build nötig sind. Next.js setzt für den Build selbst production.
 unset NODE_ENV
+export CI=1
 export NEXT_TELEMETRY_DISABLED=1
 export npm_config_cache="${APP_DIR}/.npm-cache"
 
@@ -33,12 +34,12 @@ npm ci --include=dev --no-audit --no-fund
 
 # 3. Migrationen und Stammdaten (nur Neues, vorhandene Daten bleiben)
 log "Migrationen …"
-npx prisma migrate deploy
+npm run --silent db:migrate
 npm run --silent db:seed
 
 # 4. Build mit Rollback-Möglichkeit
 [ -d .next ] && { rm -rf .next.prev; cp -a .next .next.prev; }
-log "Build …"
+log "Produktions-Build mit Webpack …"
 if ! npm run build; then
   echo "[update] Build fehlgeschlagen – stelle vorherigen Stand wieder her." >&2
   [ -d .next.prev ] && { rm -rf .next; mv .next.prev .next; }
