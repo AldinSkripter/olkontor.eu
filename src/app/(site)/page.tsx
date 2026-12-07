@@ -76,6 +76,16 @@ export default async function HomePage() {
         <div className="h-1 bg-gold-500" aria-hidden="true" />
       </section>
 
+      <section className="border-b border-ink-100 bg-ivory-100">
+        <div className="container-site flex flex-col gap-5 py-9 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-2xl">An- und Verkauf von Fahrzeugen &amp; Maschinen</h2>
+            <p className="mt-2 text-ink-700">Pkw, Nutzfahrzeuge, Traktoren, Rasenmäher und weitere Maschinen.</p>
+          </div>
+          <Link href="/fahrzeughandel" className="btn btn-outline shrink-0 self-start md:self-auto">Zum Fahrzeughandel</Link>
+        </div>
+      </section>
+
       {/* VORTEILE */}
       <Section tone="white" ariaLabelledBy="vorteile">
         <SectionHead eyebrow={benefits.eyebrow} headline={benefits.headline} className="mb-12" />

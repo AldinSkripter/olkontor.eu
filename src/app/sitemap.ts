@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries = await db.contentEntry.findMany({ select: { key: true, publishedAt: true } });
   const published = new Map(entries.map((e) => [e.key, e.publishedAt]));
 
-  const pages: SitemapPage[] = [];
+  const pages: SitemapPage[] = [{ path: '/fahrzeughandel' }];
   for (const key of CONTENT_KEYS) {
     const def = CONTENT[key] as { path?: string };
     if (!def.path) continue;

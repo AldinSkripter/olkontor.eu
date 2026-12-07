@@ -9,7 +9,9 @@ import { rateLimit } from '@/lib/rate-limit';
 import { EMAIL_TEMPLATE_BY_KEY, type EmailTemplateKey } from './templates';
 import { renderEmail, safeLine, type SummaryRows } from './render';
 
-export type AttachmentRef = { kind: 'offer-pdf'; offerId: string; filename: string };
+export type AttachmentRef =
+  | { kind: 'offer-pdf'; offerId: string; filename: string }
+  | { kind: 'invoice-pdf'; invoiceId: string; filename: string };
 
 export type SendOptions = {
   template: EmailTemplateKey | 'custom';
@@ -93,14 +95,39 @@ async function resolveAttachments(refs: AttachmentRef[] | undefined) {
     if (ref.kind === 'offer-pdf') {
       const { buildOfferPdf } = await import('@/lib/pdf/offer');
       out.push({ filename: ref.filename, content: await buildOfferPdf(ref.offerId), contentType: 'application/pdf' });
+    } else if (ref.kind === 'invoice-pdf') {
+      const row = await db.invoice.findUnique({ where: { id: ref.invoiceId }, select: { pdf: true } });
+      if (!row) throw new Error('Rechnung nicht gefunden.');
+      out.push({ filename: ref.filename, content: Buffer.from(row.pdf), contentType: 'application/pdf' });
     }
   }
   return out;
 }
 
-async function deliver(logId: string): Promise<SendResult> {
+async function deliver(logId: string, isNew = false): Promise<SendResult> {
   const log = await db.emailLog.findUnique({ where: { id: logId } });
   if (!log) return { ok: false, logId, error: 'Protokolleintrag nicht gefunden.' };
+  if (log.relatedType !== 'invoice' || !log.relatedId) return deliverMessage(log);
+  const id = log.relatedId;
+  const sendingAt = new Date();
+  const claim = await db.invoice.updateMany({
+    where: { id, OR: [{ sendingAt: null }, { sendingAt: { lt: new Date(sendingAt.getTime() - 120_000) } }] },
+    data: { sendingAt },
+  });
+  if (!claim.count) {
+    const error = 'Für diese Rechnung läuft bereits ein E-Mail-Versand.';
+    if (isNew) await db.emailLog.update({ where: { id: logId }, data: { status: 'FAILED', error } });
+    return { ok: false, logId, error };
+  }
+  try {
+    return await deliverMessage(log);
+  } finally {
+    await db.invoice.updateMany({ where: { id, sendingAt }, data: { sendingAt: null } });
+  }
+}
+
+async function deliverMessage(log: NonNullable<Awaited<ReturnType<typeof db.emailLog.findUnique>>>): Promise<SendResult> {
+  const logId = log.id;
   const cfg = await getTransportConfig();
   if (!cfg) {
     const error = 'SMTP ist nicht konfiguriert (Einstellungen → E-Mail).';
@@ -166,7 +193,7 @@ export async function sendEmail(opts: SendOptions): Promise<SendResult> {
       relatedId: opts.related?.id,
     },
   });
-  return deliver(log.id);
+  return deliver(log.id, true);
 }
 
 export async function resendEmail(logId: string): Promise<SendResult> {

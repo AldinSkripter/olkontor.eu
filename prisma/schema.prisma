@@ -558,3 +558,32 @@ model ConversionEvent {
 
   @@index([type, createdAt])
 }
+
+model TradeListing {
+  id          String   @id @default(cuid())
+  title       String
+  category    String
+  description String
+  priceCents  Int?
+  imageRef    String?
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([published, category, updatedAt])
+}
+
+model Invoice {
+  id             String   @id
+  number         String   @unique
+  recipientName  String
+  recipientEmail String?
+  issuedOn       String
+  dueOn          String?
+  totalCents     Int
+  pdf            Bytes
+  sendingAt      DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+}

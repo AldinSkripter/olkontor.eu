@@ -15,6 +15,10 @@ export async function SiteHeader() {
     getCompany(),
   ]);
   const logoSrc = await resolveMediaUrl(brand.logoDark || brand.logo, 640);
+  const items = nav.items as { label: string; href: string }[];
+  const navigation = items.some((item) => item.href === '/fahrzeughandel')
+    ? items
+    : [...items, { label: 'Fahrzeughandel', href: '/fahrzeughandel' }];
   const hasNotice = !!notice.text.trim();
   return (
     <div
@@ -33,11 +37,11 @@ export async function SiteHeader() {
         </div>
       )}
       <header className="border-b border-white/10 bg-ink-950 text-ivory-100">
-        <div className="container-site flex h-16 items-center justify-between gap-4 xl:h-[4.5rem]">
+        <div className="container-site flex h-16 items-center justify-between gap-4 xl:h-[4.5rem] 2xl:max-w-[1440px]">
           <Link href="/" aria-label="Öl-Kontor – zur Startseite" className="shrink-0">
             <Logo variant="horizontal" tone="dark" height={44} fluid className="h-10 w-auto sm:h-11 xl:h-[3.2rem]" src={logoSrc} priority />
           </Link>
-          <NavLinks items={nav.items as { label: string; href: string }[]} />
+          <NavLinks items={navigation} />
           <div className="hidden shrink-0 items-center gap-3 xl:flex">
             <PhoneLink href={company.phoneHref} source="header" className="hidden items-center gap-2 whitespace-nowrap text-[0.95rem] font-semibold text-ivory-100 hover:text-gold-300 2xl:flex">
               <IconPhone width={18} height={18} />
@@ -48,7 +52,7 @@ export async function SiteHeader() {
             </Link>
           </div>
           <div className="flex items-center gap-2 xl:hidden">
-            <MobileMenu items={nav.items as { label: string; href: string }[]} ctaLabel={nav.ctaLabel} phone={company.phone} phoneHref={company.phoneHref} />
+            <MobileMenu items={navigation} ctaLabel={nav.ctaLabel} phone={company.phone} phoneHref={company.phoneHref} />
           </div>
         </div>
       </header>

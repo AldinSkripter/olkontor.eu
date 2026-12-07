@@ -23,6 +23,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         { label: 'Kunden', href: '/admin/kunden' },
         { label: 'Abholungen', href: '/admin/abholungen' },
         { label: 'Angebote', href: '/admin/angebote' },
+        { label: 'Fahrzeughandel', href: '/admin/fahrzeughandel' },
+        ...(user.role === 'ADMIN' ? [{ label: 'Rechnungen', href: '/admin/rechnungen' }] : []),
       ],
     },
     {

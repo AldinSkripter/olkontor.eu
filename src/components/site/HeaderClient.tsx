@@ -12,7 +12,7 @@ export function NavLinks({ items }: { items: Item[] }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Hauptnavigation" className="hidden xl:block">
-      <ul className="flex items-center gap-1 xl:gap-2">
+      <ul className="flex items-center gap-1">
         {items.map((it) => {
           const active = it.href === '/' ? pathname === '/' : pathname === it.href || pathname.startsWith(it.href + '/');
           return (
@@ -20,7 +20,7 @@ export function NavLinks({ items }: { items: Item[] }) {
               <Link
                 href={it.href}
                 aria-current={active ? 'page' : undefined}
-                className={`relative block whitespace-nowrap px-3 py-2 text-[0.95rem] font-semibold transition-colors hover:text-gold-300 ${active ? 'text-gold-300' : 'text-ivory-100'} after:absolute after:inset-x-3 after:-bottom-0.5 after:h-0.5 after:origin-left after:bg-gold-500 after:transition-transform ${active ? 'after:scale-x-100' : 'after:scale-x-0 hover:after:scale-x-100'}`}
+                className={`relative block whitespace-nowrap px-2 py-2 text-[0.95rem] font-semibold transition-colors hover:text-gold-300 ${active ? 'text-gold-300' : 'text-ivory-100'} after:absolute after:inset-x-2 after:-bottom-0.5 after:h-0.5 after:origin-left after:bg-gold-500 after:transition-transform ${active ? 'after:scale-x-100' : 'after:scale-x-0 hover:after:scale-x-100'}`}
               >
                 {it.label}
               </Link>

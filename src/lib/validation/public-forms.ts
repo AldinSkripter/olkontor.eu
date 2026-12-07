@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isTradeCategory } from '@/lib/trade';
 import {
   BUSINESS_TYPES,
   CONTAINER_OPTIONS,
@@ -46,6 +47,11 @@ export const contactSchema = z.object({
   phone: optionalPhone,
   subject: z.string().trim().max(150).optional().transform((v) => v || undefined),
   message: trimmed('Nachricht', 3000),
+  trade: z.object({
+    direction: z.enum(['sell', 'buy']),
+    category: z.string().refine(isTradeCategory, 'Bitte wählen Sie eine Kategorie.'),
+    listingId: z.cuid().optional(),
+  }).optional(),
   privacyAccepted: z.literal(true, { error: 'Bitte bestätigen Sie den Hinweis zum Datenschutz.' }),
   ...antiSpamFields,
 });

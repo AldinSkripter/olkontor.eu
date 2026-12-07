@@ -6,6 +6,7 @@ export type EmailTemplateKey =
   | 'contact_received'
   | 'contact_admin'
   | 'offer_sent'
+  | 'invoice_sent'
   | 'pickup_confirmed'
   | 'pickup_changed'
   | 'password_reset'
@@ -35,6 +36,7 @@ export const PLACEHOLDER_HELP: Record<string, string> = {
   betrieb: 'Name des Betriebs',
   anfragenummer: 'Nummer der Anfrage',
   zusammenfassung: 'Tabelle mit den übermittelten Angaben',
+  rechnungsnummer: 'Nummer der Rechnung',
   angebotsnummer: 'Nummer des Angebots',
   gueltig_bis: 'Gültigkeit des Angebots',
   termin: 'Abholtermin (Datum, Uhrzeit)',
@@ -49,6 +51,25 @@ export const PLACEHOLDER_HELP: Record<string, string> = {
 };
 
 export const EMAIL_TEMPLATES: EmailTemplateDef[] = [
+  {
+    key: 'invoice_sent',
+    name: 'Rechnung als PDF',
+    audience: 'customer',
+    description: 'Versand einer ausgestellten Rechnung mit PDF-Anhang.',
+    subject: 'Ihre Rechnung {{rechnungsnummer}} von {{firma}}',
+    body: `Guten Tag {{name}},
+
+vielen Dank für Ihr Vertrauen. Ihre Rechnung {{rechnungsnummer}} finden Sie als PDF im Anhang.
+
+{{zusammenfassung}}
+
+Bei Fragen zu Ihrer Rechnung sind wir gerne für Sie da.
+
+Mit freundlichen Grüßen
+Ihr Team von {{firma}}`,
+    placeholders: ['firma', 'name', 'rechnungsnummer', 'zusammenfassung'],
+    locked: true,
+  },
   {
     key: 'inquiry_received',
     name: 'Anfrage erhalten',

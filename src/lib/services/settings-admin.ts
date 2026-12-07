@@ -1,4 +1,5 @@
 import 'server-only';
+import { normalizeIban, validBic } from './invoice-logic';
 import { db } from '@/lib/db';
 import { invalidate } from '@/lib/cache';
 import { getSettings, saveSettings, type SettingValue } from '@/lib/settings';
@@ -79,6 +80,17 @@ export function validateSettingInput(def: SettingDef, raw: unknown, opts: { clea
   }
 
   // Textfelder mit besonderen Formaten
+  if (def.key === 'billing.iban') {
+    const iban = normalizeIban(str);
+    return iban ? { value: iban } : { error: 'Bitte eine gültige IBAN eingeben.' };
+  }
+  if (def.key === 'billing.bic') {
+    const bic = str.toUpperCase();
+    return validBic(bic) ? { value: bic } : { error: 'Bitte einen gültigen BIC eingeben.' };
+  }
+  if (def.key === 'billing.holder' && (str.length > 70 || /[\u0000-\u001f\u007f]/u.test(str))) {
+    return { error: 'Bitte einen einzeiligen Kontoinhaber mit höchstens 70 Zeichen eingeben.' };
+  }
   if (def.key === 'company.phoneHref' && !/^tel:\+?[0-9]{6,17}$/.test(str)) return { error: 'Format: tel:+491608140656 (nur Ziffern, ggf. mit +).' };
   if (def.key === 'company.postalCode' && !/^\d{5}$/.test(str)) return { error: 'Bitte eine fünfstellige Postleitzahl eingeben.' };
   if ((def.key === 'local.googleVerification' || def.key === 'local.bingVerification') && !/^[\w-]{10,100}$/.test(str)) {

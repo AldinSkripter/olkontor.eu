@@ -1,4 +1,5 @@
 import 'server-only';
+import { TRADE_CATEGORIES, TRADE_DIRECTIONS, isTradeCategory } from '@/lib/trade';
 import { db } from '@/lib/db';
 import { nextCustomerNumber, nextInquiryNumber, nextMessageNumber } from '@/lib/numbers';
 import { ipHash } from '@/lib/request';
@@ -148,8 +149,20 @@ export async function notifyInquiry(inquiryId: string) {
 
 export async function submitContact(input: ContactInput, ctx: SubmitContext) {
   const email = input.email.toLowerCase();
+  let subject = input.subject;
+  let message = input.message;
+  if (input.trade && isTradeCategory(input.trade.category)) {
+    const { direction, category, listingId } = input.trade;
+    const listing = listingId && direction === 'buy'
+      ? await db.tradeListing.findFirst({ where: { id: listingId, published: true }, select: { title: true, category: true } })
+      : null;
+    const actualCategory = isTradeCategory(listing?.category) ? listing.category : category;
+    subject = `Fahrzeughandel · ${TRADE_DIRECTIONS[direction]} · ${TRADE_CATEGORIES[actualCategory]}`;
+    if (listing) message = `Inserat: ${listing.title} (${listingId})\n\n${message}`;
+    else if (listingId && direction === 'buy') message = `Inserat nicht mehr verfügbar (${listingId})\n\n${message}`;
+  }
   const dup = await db.contactMessage.findFirst({
-    where: { email, message: input.message, createdAt: { gt: new Date(Date.now() - DUPLICATE_WINDOW_MS) } },
+    where: { email, ...(input.trade && { subject }), message, createdAt: { gt: new Date(Date.now() - DUPLICATE_WINDOW_MS) } },
   });
   if (dup) return { id: dup.id, messageNumber: dup.messageNumber, duplicate: true };
   const existing = await db.customer.findFirst({ where: { email: { equals: email, mode: 'insensitive' }, anonymizedAt: null }, select: { id: true } });
@@ -160,8 +173,8 @@ export async function submitContact(input: ContactInput, ctx: SubmitContext) {
       name: input.name,
       email,
       phone: input.phone,
-      subject: input.subject,
-      message: input.message,
+      subject,
+      message,
       privacyAcceptedAt: new Date(),
       ipHash: ipHash(ctx.ip),
     },

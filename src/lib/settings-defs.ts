@@ -17,18 +17,22 @@ export type SettingDef = {
   default?: string | number | boolean | null;
 };
 
-export type SettingGroupId = 'company' | 'legal' | 'smtp' | 'marketing' | 'privacy' | 'local' | 'maintenance';
+export type SettingGroupId = 'company' | 'legal' | 'smtp' | 'marketing' | 'privacy' | 'local' | 'maintenance' | 'billing';
 
 export const SETTING_GROUPS: { id: SettingGroupId; title: string; description: string }[] = [
   { id: 'company', title: 'Unternehmen', description: 'Stammdaten, die auf der Website, in E-Mails und Angeboten erscheinen.' },
   { id: 'legal', title: 'Rechtliche Angaben', description: 'Pflichtangaben für Impressum und Geschäftsdokumente. Bitte nur geprüfte Daten eintragen.' },
   { id: 'local', title: 'Lokales SEO & Google', description: 'Google Business Profile, Karten und Öffnungszeiten.' },
+  { id: 'billing', title: 'Rechnungen', description: 'Bankverbindung für offene Rechnungen und den SEPA-GiroCode.' },
   { id: 'smtp', title: 'E-Mail (SMTP)', description: 'Versand von Bestätigungen, Benachrichtigungen und Angeboten.' },
   { id: 'marketing', title: 'Marketing & Tracking', description: 'Standardmäßig ausgeschaltet. Aktivierung nur mit eingeholter Einwilligung der Besucher.' },
   { id: 'privacy', title: 'Datenschutz & Aufbewahrung', description: 'Fristen für die automatische Bereinigung personenbezogener Daten.' },
 ];
 
 export const SETTING_DEFS: SettingDef[] = [
+  { key: 'billing.holder', label: 'Kontoinhaber', type: 'text', group: 'billing' },
+  { key: 'billing.iban', label: 'IBAN', type: 'text', group: 'billing' },
+  { key: 'billing.bic', label: 'BIC', type: 'text', group: 'billing', help: 'Für Konten außerhalb des EWR erforderlich.' },
   // Wartungsmodus (eigene Admin-Seite /admin/wartung)
   { key: 'maintenance.enabled', label: 'Wartungsmodus aktiv', type: 'bool', group: 'maintenance', default: false },
   { key: 'maintenance.title', label: 'Überschrift', type: 'text', group: 'maintenance', default: 'Wir sind bald wieder für Sie da' },

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { TRADE_CATEGORIES, type TradeCategory, type TradeDirection } from '@/lib/trade';
 import { contactSchema } from '@/lib/validation/public-forms';
 import { flattenZodErrors } from '@/lib/validation/common';
 import { Spinner, TextAreaField, TextField } from '@/components/ui/form';
@@ -10,7 +11,10 @@ import { IconAlert, IconCheck } from '@/components/ui/icons';
 type State = { name: string; email: string; phone: string; subject: string; message: string; privacyAccepted: boolean; website: string };
 const INITIAL: State = { name: '', email: '', phone: '', subject: '', message: '', privacyAccepted: false, website: '' };
 
-export function ContactForm({ phone, phoneHref }: { phone: string; phoneHref: string }) {
+type TradeForm = { direction: TradeDirection; category?: TradeCategory; listingId?: string };
+
+export function ContactForm({ phone, phoneHref, trade }: { phone: string; phoneHref: string; trade?: TradeForm }) {
+  const [category, setCategory] = useState(trade?.category ?? '');
   const [values, setValues] = useState<State>(INITIAL);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
@@ -30,7 +34,12 @@ export function ContactForm({ phone, phoneHref }: { phone: string; phoneHref: st
     setValues((s) => ({ ...s, [k]: v }));
     if (errors[k]) setErrors((e) => ({ ...e, [k]: '' }));
   };
-  const payload = () => ({ ...values, startedAt: startedAt.current, submissionId: submissionId.current });
+  const payload = () => ({
+    ...values,
+    startedAt: startedAt.current,
+    submissionId: submissionId.current,
+    ...(trade && { trade: { direction: trade.direction, category, listingId: trade.listingId } }),
+  });
 
   function validateField(k: keyof State) {
     const r = contactSchema.safeParse(payload());
@@ -126,9 +135,24 @@ export function ContactForm({ phone, phoneHref }: { phone: string; phoneHref: st
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField label="Telefon (optional)" type="tel" name="phone" inputMode="tel" autoComplete="tel" value={values.phone} onChange={(e) => set('phone', e.target.value)} onBlur={() => values.phone && validateField('phone')} error={err('phone')} maxLength={30} />
-        <TextField label="Betreff (optional)" name="subject" value={values.subject} onChange={(e) => set('subject', e.target.value)} error={err('subject')} maxLength={150} />
+        {trade && !trade.listingId && (
+          <div>
+            <label htmlFor="trade-category" className="a-label">Kategorie *</label>
+            <select id="trade-category" name="category" className="a-input" required value={category}
+              aria-invalid={!!errors['trade.category']} aria-describedby={errors['trade.category'] ? 'trade-category-error' : undefined}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setErrors((previous) => ({ ...previous, 'trade.category': '' }));
+              }}>
+              <option value="">Bitte auswählen</option>
+              {Object.entries(TRADE_CATEGORIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+            {errors['trade.category'] && <p id="trade-category-error" className="field-error" role="alert">{errors['trade.category']}</p>}
+          </div>
+        )}
+        {!trade && <TextField label="Betreff (optional)" name="subject" value={values.subject} onChange={(e) => set('subject', e.target.value)} error={err('subject')} maxLength={150} />}
       </div>
-      <TextAreaField label="Ihre Nachricht" required name="message" rows={6} value={values.message} onChange={(e) => set('message', e.target.value)} onBlur={() => values.message && validateField('message')} error={err('message')} maxLength={3000} />
+      <TextAreaField label={trade?.direction === 'sell' ? 'Fahrzeug oder Maschine beschreiben' : 'Ihre Nachricht'} required name="message" rows={6} value={values.message} onChange={(e) => set('message', e.target.value)} onBlur={() => values.message && validateField('message')} error={err('message')} maxLength={3000} />
 
       <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
         <label>

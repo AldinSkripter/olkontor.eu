@@ -102,3 +102,15 @@ Siehe [CONTENT.md](CONTENT.md): Texte bearbeiten (Entwurf → Vorschau → Verö
 | Text ist falsch geschrieben | *Inhalte → Gruppe → ändern → Entwurf speichern → Veröffentlichen*. |
 | Spam-Anfrage | Status „Spam“ setzen; wird nicht als aktiver Kunde geführt. |
 | Passwort/2FA verloren | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
+
+## Fahrzeughandel
+
+Unter **Fahrzeughandel** können Sie Verkaufsangebote mit Kategorie, Beschreibung, Gesamtpreis und Bild anlegen. Mit **Auf der Website veröffentlichen** wird das Inserat auf `/fahrzeughandel` sichtbar. Blenden Sie verkaufte Fahrzeuge dort wieder aus. Anfragen zum Ankauf und Verkauf erscheinen unter **Nachrichten** und können über **Handelsanfragen** gefiltert werden.
+
+## Rechnungen
+
+Tragen Sie zuerst die vollständigen Firmendaten und Ihre Steuernummer oder USt-IdNr. in den Einstellungen ein. Unter **Einstellungen → Rechnungen** hinterlegen Sie Kontoinhaber, IBAN und gegebenenfalls BIC. Unter **Einstellungen → E-Mail** können Sie den bestehenden SMTP-Versand prüfen.
+
+Unter **Rechnungen → Rechnung erstellen** geben Sie den Rechnungsempfänger, die Rechnungspositionen und das Liefer- oder Leistungsdatum ein. Bei regulärer Besteuerung geben Sie Netto-Einzelpreise ein. Bei Kleinunternehmern und der Differenzbesteuerung geben Sie Endpreise ein. Die passende Besteuerung für den jeweiligen Vorgang ist vor Ausstellung zu prüfen.
+
+Offene Rechnungen enthalten einen SEPA-GiroCode. Die Banking-App übernimmt Empfänger, IBAN, Betrag und Rechnungsnummer, sofern sie GiroCodes unterstützt. Die Rechnungsnummer wird beim Ausstellen automatisch und fortlaufend vergeben, z. B. RE-2026-0001. Beim Ausstellen können Sie das PDF direkt an die angegebene E-Mail-Adresse senden. Ist der Versand vorübergehend gestört, bleibt der Beleg gespeichert und kann später erneut versendet werden. Das beim Ausstellen erzeugte PDF bleibt archiviert und wird unverändert heruntergeladen oder versendet. Der Versandverlauf ist am Beleg und im E-Mail-Protokoll einsehbar.
