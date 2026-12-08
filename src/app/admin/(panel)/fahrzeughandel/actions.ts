@@ -4,6 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { defineAction, fz, UserError } from '@/lib/admin/action';
+import { audit } from '@/lib/audit';
+import { requireUser } from '@/lib/auth/session';
+import { logError } from '@/lib/log';
+import { getClientIp } from '@/lib/request';
 import { db } from '@/lib/db';
 import { centsField } from '@/lib/services/invoice-logic';
 import { isTradeCategory } from '@/lib/trade';
@@ -38,3 +42,25 @@ export const archiveListing = defineAction({ schema: z.object({ id: z.cuid() }),
   revalidatePath('/admin/fahrzeughandel');
   return { message: 'Das Angebot wurde ausgeblendet.' };
 });
+
+export async function deleteListing(formData: FormData) {
+  const user = await requireUser();
+  const parsed = z.cuid().safeParse(formData.get('id'));
+  if (!parsed.success) redirect(`/admin/fahrzeughandel?fehler=${encodeURIComponent('Ungültiges Inserat.')}`);
+  const id = parsed.data;
+
+  try {
+    const { count } = await db.tradeListing.deleteMany({ where: { id } });
+    if (count) {
+      await audit({ action: 'trade.deleted', userId: user.id, userEmail: user.email, entityType: 'trade', entityId: id, ip: await getClientIp() });
+    }
+  } catch (error) {
+    await logError('trade-delete', error, { id });
+    const query = new URLSearchParams({ bearbeiten: id, fehler: 'Das Angebot konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.' });
+    redirect(`/admin/fahrzeughandel?${query}`);
+  }
+
+  revalidatePath('/fahrzeughandel');
+  revalidatePath('/admin/fahrzeughandel');
+  redirect(`/admin/fahrzeughandel?ok=${encodeURIComponent('Das Angebot wurde gelöscht.')}`);
+}

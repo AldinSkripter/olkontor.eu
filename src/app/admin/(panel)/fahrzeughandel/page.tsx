@@ -5,15 +5,16 @@ import { requireUser } from '@/lib/auth/session';
 import { resolveMediaUrl } from '@/lib/media-url';
 import { euro, isTradeCategory, TRADE_CATEGORIES } from '@/lib/trade';
 import { ACheckbox, AInput, AdminForm, ASelect, ATextarea, SubmitButton } from '@/components/admin/AdminForm';
+import { ConfirmButton } from '@/components/admin/ConfirmButton';
 import { MediaPicker } from '@/components/admin/cms/MediaPicker';
-import { Badge, Card, EmptyState, PageHeader, Pagination } from '@/components/admin/ui';
-import { archiveListing, saveListing } from './actions';
+import { Badge, Card, EmptyState, Flash, PageHeader, Pagination } from '@/components/admin/ui';
+import { archiveListing, deleteListing, saveListing } from './actions';
 
 export const metadata = { title: 'Fahrzeughandel' };
 
-export default async function TradeAdminPage({ searchParams }: { searchParams: Promise<{ bearbeiten?: string; seite?: string }> }) {
+export default async function TradeAdminPage({ searchParams }: { searchParams: Promise<{ bearbeiten?: string; seite?: string; ok?: string; fehler?: string }> }) {
   await requireUser();
-  const { bearbeiten, seite } = await searchParams;
+  const { bearbeiten, seite, ok, fehler } = await searchParams;
   const pageSize = 25;
   const count = await db.tradeListing.count();
   const pages = Math.max(1, Math.ceil(count / pageSize));
@@ -33,6 +34,7 @@ export default async function TradeAdminPage({ searchParams }: { searchParams: P
           <Link className="btn btn-outline btn-sm" href="/fahrzeughandel">Öffentliche Seite</Link>
         </>
       } />
+      <Flash ok={ok} error={fehler} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <Card title="Verkaufsangebote" pad={false} className="self-start">
           {listings.length === 0 ? <EmptyState title="Noch keine Verkaufsangebote" /> : (
@@ -66,11 +68,26 @@ export default async function TradeAdminPage({ searchParams }: { searchParams: P
             <ACheckbox name="published" label="Auf der Website veröffentlichen" defaultChecked={current?.published} />
             <SubmitButton>Angebot speichern</SubmitButton>
           </AdminForm>
-          {current?.published && (
-            <AdminForm action={archiveListing} className="mt-4">
-              <input type="hidden" name="id" value={current.id} />
-              <SubmitButton className="btn btn-outline btn-sm">Angebot ausblenden</SubmitButton>
-            </AdminForm>
+          {current && (
+            <div className="mt-5 flex flex-wrap items-start gap-3 border-t border-ink-200 pt-4">
+              {current.published && (
+                <AdminForm action={archiveListing} key={current.id}>
+                  <input type="hidden" name="id" value={current.id} />
+                  <SubmitButton className="btn btn-outline btn-sm">Angebot ausblenden</SubmitButton>
+                </AdminForm>
+              )}
+              <ConfirmButton
+                action={deleteListing}
+                hidden={{ id: current.id }}
+                title="Angebot löschen?"
+                text={`„${current.title}“ wird endgültig gelöscht.`}
+                confirmLabel="Endgültig löschen"
+                className="btn btn-danger btn-sm"
+                danger
+              >
+                Angebot löschen
+              </ConfirmButton>
+            </div>
           )}
         </Card>
       </div>

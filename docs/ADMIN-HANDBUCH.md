@@ -105,7 +105,7 @@ Siehe [CONTENT.md](CONTENT.md): Texte bearbeiten (Entwurf → Vorschau → Verö
 
 ## Fahrzeughandel
 
-Unter **Fahrzeughandel** können Sie Verkaufsangebote mit Kategorie, Beschreibung, Gesamtpreis und Bild anlegen. Mit **Auf der Website veröffentlichen** wird das Inserat auf `/fahrzeughandel` sichtbar. Blenden Sie verkaufte Fahrzeuge dort wieder aus. Anfragen zum Ankauf und Verkauf erscheinen unter **Nachrichten** und können über **Handelsanfragen** gefiltert werden.
+Unter **Fahrzeughandel** können Sie Verkaufsangebote mit Kategorie, Beschreibung, Gesamtpreis und Bild anlegen. Mit **Auf der Website veröffentlichen** wird das Inserat auf `/fahrzeughandel` sichtbar. Im Bearbeitungsformular können Sie ein Inserat ausblenden oder über **Angebot löschen** dauerhaft entfernen. Anfragen zum Ankauf und Verkauf erscheinen unter **Nachrichten** und können über **Handelsanfragen** gefiltert werden.
 
 ## Rechnungen
 
