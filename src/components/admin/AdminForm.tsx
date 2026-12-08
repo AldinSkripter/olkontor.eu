@@ -174,7 +174,15 @@ export function ASelect({
   defaultValue,
   options,
   placeholder,
-}: FieldBase & { defaultValue?: string | null; options: { value: string; label: string }[]; placeholder?: string }) {
+  value,
+  onChange,
+}: FieldBase & {
+  defaultValue?: string | null;
+  options: { value: string; label: string }[];
+  placeholder?: string;
+  value?: string;
+  onChange?: React.ChangeEventHandler<HTMLSelectElement>;
+}) {
   const st = useFormState();
   const error = st.fieldErrors?.[name];
   const id = useFieldId(name);
@@ -183,7 +191,9 @@ export function ASelect({
       <select
         id={id}
         name={name}
-        defaultValue={defaultValue ?? ''}
+        defaultValue={value === undefined ? defaultValue ?? '' : undefined}
+        value={value}
+        onChange={onChange}
         className="a-input"
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-err` : undefined}

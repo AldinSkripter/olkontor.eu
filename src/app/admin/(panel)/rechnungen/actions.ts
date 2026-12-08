@@ -23,7 +23,7 @@ export const issueInvoiceAction = defineAction({ schema: z.looseObject({
   if (!form.success) throw new UserError('Bitte prüfen Sie die markierten Angaben.', flattenZodErrors(form.error));
 
   const invoice = await issueInvoice(form.data);
-  let result = '';
+  let result = invoice.created ? '?versand=ausgestellt' : '';
   if (invoice.created) {
     await ctx.log('invoice.issued', 'invoice', invoice.id);
     if (form.data.sendNow && form.data.recipientEmail) {

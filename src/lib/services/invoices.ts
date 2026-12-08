@@ -6,7 +6,7 @@ import { renderInvoicePdf } from '@/lib/pdf/invoice';
 import { getCompany, getSettings } from '@/lib/settings';
 import { euro } from '@/lib/trade';
 import { addDays, todayKey } from './pickups-logic';
-import { bankAccount, invoiceTotals, MAX_CENTS, type InvoiceInput } from './invoice-logic';
+import { bankAccount, invoiceTotals, MAX_INVOICE_CENTS, type InvoiceInput } from './invoice-logic';
 
 export const invoiceFileName = (number: string) => `Rechnung-${number}.pdf`;
 
@@ -36,7 +36,7 @@ export async function issueInvoice(form: InvoiceInput) {
   const dueOn = form.paid ? null : form.dueOn || addDays(issuedOn, 14);
   if (dueOn && dueOn < issuedOn) throw new UserError('Die Fälligkeit darf nicht vor dem Rechnungsdatum liegen.', { dueOn: 'Bitte ein späteres Datum wählen.' });
   const { total } = invoiceTotals(form.positions, form.taxMode);
-  if (total < 1 || total > MAX_CENTS) throw new UserError('Der Rechnungsbetrag muss zwischen 0,01 € und 999.999.999,99 € liegen.');
+  if (total < 1 || total > MAX_INVOICE_CENTS) throw new UserError(`Der Rechnungsbetrag muss zwischen 0,01 € und ${euro(MAX_INVOICE_CENTS)} liegen.`);
   const year = issuedOn.slice(0, 4);
   const key = `invoice:${year}`;
 

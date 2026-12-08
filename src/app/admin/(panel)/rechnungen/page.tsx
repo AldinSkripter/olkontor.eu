@@ -3,18 +3,26 @@ import { requireAdmin } from '@/lib/auth/session';
 import { db } from '@/lib/db';
 import { euro } from '@/lib/trade';
 import { Badge, EmptyState, PageHeader, Pagination } from '@/components/admin/ui';
+import type { Prisma } from '@/generated/prisma/client';
 import { EMAIL_STATUS_LABEL } from '@/lib/labels';
 
 export const metadata = { title: 'Rechnungen' };
 
-export default async function InvoiceListPage({ searchParams }: { searchParams: Promise<{ seite?: string }> }) {
+export default async function InvoiceListPage({ searchParams }: { searchParams: Promise<{ seite?: string; q?: string }> }) {
   await requireAdmin();
-  const { seite } = await searchParams;
+  const { seite, q } = await searchParams;
+  const query = typeof q === 'string' ? q.trim().slice(0, 120) : '';
+  const where: Prisma.InvoiceWhereInput = query ? { OR: [
+    { number: { contains: query, mode: 'insensitive' } },
+    { recipientName: { contains: query, mode: 'insensitive' } },
+    { recipientEmail: { contains: query, mode: 'insensitive' } },
+  ] } : {};
   const size = 25;
-  const count = await db.invoice.count();
+  const count = await db.invoice.count({ where });
   const pages = Math.max(1, Math.ceil(count / size));
   const page = Math.max(1, Math.min(pages, Number.parseInt(seite ?? '', 10) || 1));
   const invoices = await db.invoice.findMany({
+    where,
     select: { id: true, number: true, recipientName: true, issuedOn: true, totalCents: true },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: size,
@@ -30,6 +38,14 @@ export default async function InvoiceListPage({ searchParams }: { searchParams: 
   return (
     <>
       <PageHeader title="Rechnungen" actions={<Link href="/admin/rechnungen/neu" className="btn btn-primary btn-sm">Rechnung erstellen</Link>} />
+      <form method="get" className="a-card mb-5 flex flex-wrap items-end gap-3 p-4">
+        <label className="min-w-0 flex-1">
+          <span className="a-label">Rechnungen suchen</span>
+          <input name="q" type="search" defaultValue={query} maxLength={120} className="a-input" placeholder="Rechnungsnummer, Empfänger oder E-Mail" />
+        </label>
+        <button className="btn btn-outline btn-sm">Suchen</button>
+        {query && <Link className="btn btn-outline btn-sm" href="/admin/rechnungen">Zurücksetzen</Link>}
+      </form>
       <div className="a-card overflow-hidden">
         {invoices.length ? (
           <div className="overflow-x-auto">
@@ -49,8 +65,8 @@ export default async function InvoiceListPage({ searchParams }: { searchParams: 
               })}</tbody>
             </table>
           </div>
-        ) : <EmptyState title="Noch keine Rechnungen" />}
-        <Pagination page={page} pages={pages} baseHref="/admin/rechnungen" />
+        ) : <EmptyState title={query ? "Keine passenden Rechnungen" : "Noch keine Rechnungen"} />}
+        <Pagination page={page} pages={pages} baseHref="/admin/rechnungen" params={{ q: query }} />
       </div>
     </>
   );

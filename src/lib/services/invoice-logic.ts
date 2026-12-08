@@ -9,7 +9,8 @@ export const TAX_MODES = {
   small: 'Kleinunternehmer (§ 19 UStG)',
 } as const;
 
-export const MAX_CENTS = 99_999_999_999;
+const MAX_EPC_CENTS = 99_999_999_999;
+export const MAX_INVOICE_CENTS = 2_147_483_647;
 export const centsField = z.string().trim().regex(/^\d{1,9}(?:[.,]\d{1,2})?$/, 'Bitte einen Betrag mit höchstens zwei Nachkommastellen eingeben.')
   .transform((value) => {
     const [whole, fraction = ''] = value.split(/[.,]/);
@@ -17,9 +18,10 @@ export const centsField = z.string().trim().regex(/^\d{1,9}(?:[.,]\d{1,2})?$/, '
   });
 
 const dateField = z.string().refine((value) => parseDayKey(value) !== null, 'Bitte ein gültiges Datum eingeben.');
+export const invoiceQuantity = z.string().regex(/^[1-9]\d{0,3}$/, 'Bitte eine Stückzahl zwischen 1 und 9999 eingeben.').transform(Number);
 const position = z.object({
   description: trimmed('Bezeichnung', 350),
-  quantity: z.string().regex(/^[1-9]\d{0,3}$/, 'Bitte eine Stückzahl zwischen 1 und 9999 eingeben.').transform(Number),
+  quantity: invoiceQuantity,
   unitCents: centsField,
 });
 
@@ -43,7 +45,7 @@ export const invoiceFormSchema = z.object({
 
 export type InvoiceInput = z.output<typeof invoiceFormSchema>;
 
-export function invoiceTotals(positions: InvoiceInput['positions'], taxMode: InvoiceInput['taxMode']) {
+export function invoiceTotals(positions: Pick<InvoiceInput['positions'][number], 'quantity' | 'unitCents'>[], taxMode: InvoiceInput['taxMode']) {
   const net = positions.reduce((sum, item) => sum + item.quantity * item.unitCents, 0);
   const rate = taxMode === 'standard' ? 19 : taxMode === 'reduced' ? 7 : 0;
   const tax = Math.floor((net * rate + 50) / 100);
@@ -74,7 +76,7 @@ export function bankAccount(holder: string, ibanValue: string, bicValue: string)
 export type BankAccount = NonNullable<ReturnType<typeof bankAccount>>;
 
 export function epcPayload(bank: BankAccount, cents: number, reference: string) {
-  if (!Number.isSafeInteger(cents) || cents < 1 || cents > MAX_CENTS || !/^[A-Za-z0-9-]{1,140}$/.test(reference)) {
+  if (!Number.isSafeInteger(cents) || cents < 1 || cents > MAX_EPC_CENTS || !/^[A-Za-z0-9-]{1,140}$/.test(reference)) {
     throw new Error('Ungültiger Betrag oder Verwendungszweck für den GiroCode.');
   }
   return ['BCD', '002', '1', 'SCT', bank.bic, bank.holder, bank.iban, `EUR${(cents / 100).toFixed(2)}`, '', '', reference].join('\n');
